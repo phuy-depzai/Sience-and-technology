@@ -3,21 +3,22 @@ async function logAction(action, target, details, severity) {
         await authFetch(API + '/api/logs', {
             method: 'POST',
             headers: {
-                'Content-Type': 'application/json',
-                'X-Auth-Token': getToken()
+                'Content-Type': 'application/json'
+                // Đã xóa X-Auth-Token ở đây vì authFetch tự gắn
             },
             body: JSON.stringify({
                 action,
                 target: target || '',
                 details: details || '',
-                severity: severity || 'info',
-                author: localStorage.getItem('username') || 'unknown'
+                severity: severity || 'info'
+                // Đã xóa author ở đây vì Backend tự lấy từ Token
             })
         });
     } catch(e) {
         console.warn('[LOG]', e);
     }
 }
+
 let logsData = [];
 let logsFiltered = [];
 
@@ -30,7 +31,10 @@ async function loadLogs() {
         const severity = document.getElementById('log-filter-severity')?.value || '';
         let url = API + '/api/logs?limit=200';
         if (action) url += '&action=' + encodeURIComponent(action);
-        const r = await authFetch(url, { headers: { 'X-Auth-Token': getToken() } });
+        
+        // Đã xóa headers thủ công ở đây
+        const r = await authFetch(url); 
+        
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logsData = await r.json();
         if (severity) logsData = logsData.filter(l => l.severity === severity);
@@ -46,6 +50,7 @@ function renderLogs() {
     if (count) count.textContent = logsFiltered.length + ' logs';
     if (!logsFiltered.length) { box.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">Chưa có log nào.</div>'; return; }
     const sevIcon = { info: 'ℹ️', warn: '⚠️', error: '🔴' };
+    
     box.innerHTML = logsFiltered.map(l => `
         <div class="log-entry severity-${l.severity || 'info'}">
             <div class="log-header">
@@ -57,9 +62,9 @@ function renderLogs() {
             </div>
             <div class="log-meta">
                 <span>🕐 ${l.ts || '--'}</span>
-                <span>👤 ${l.author || 'admin'}</span>
+                <span>👤 ${escapeHTML(l.author || 'admin')}</span> <!-- Đã thêm escapeHTML chống XSS -->
                 ${l.target ? '<span>🎯 ' + escapeHTML(l.target) + '</span>' : ''}
-                ${l.ip && l.ip !== 'unknown' ? '<span>🌐 ' + l.ip + '</span>' : ''}
+                ${l.ip && l.ip !== 'unknown' ? '<span>🌐 ' + escapeHTML(l.ip) + '</span>' : ''}
             </div>
             ${l.details ? '<div class="log-details">' + escapeHTML(l.details) + '</div>' : ''}
         </div>
@@ -69,7 +74,7 @@ function renderLogs() {
 function filterLogTable() {
     const q = (document.getElementById('log-search')?.value || '').toLowerCase().trim();
     if (!q) { logsFiltered = logsData; }
-    else { logsFiltered = logsData.filter(l => (l.action + ' ' + (l.target || '') + ' ' + (l.details || '') + ' ' + (l.author || '')).toLowerCase().includes(q)); }
+    else { logsFiltered = logsData.filter(l => ((l.action || '') + ' ' + (l.target || '') + ' ' + (l.details || '') + ' ' + (l.author || '')).toLowerCase().includes(q)); }
     renderLogs();
 }
 
@@ -93,10 +98,11 @@ async function submitNewLog() {
     const details = document.getElementById('log-form-details').value.trim();
     const severity = document.getElementById('log-form-severity').value;
     try {
+        // Đã xóa X-Auth-Token và author vì authFetch + Backend đã lo
         const r = await authFetch(API + '/api/logs', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
-            body: JSON.stringify({ action, target, details, severity, author: localStorage.getItem('admin_user') || 'unknown'})
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action, target, details, severity })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         closeLogDialog();
@@ -107,7 +113,8 @@ async function submitNewLog() {
 async function deleteLog(id) {
     if (!(await customConfirm('Xóa log #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/logs/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        // Đã xóa X-Auth-Token thừa
+        const r = await authFetch(API + '/api/logs/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadLogs();
     } catch(e) { customNotify('Xóa thất bại: ' + e.message, 'error'); }
