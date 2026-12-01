@@ -3925,4 +3925,53 @@ div:has(> .db-table-wrapper) {
 
 .calendar-popup[hidden]{
     display:none;
+}.calendar-popup .u431{
+    width: 380px;
+    height: auto;
+    display: block;
+}
+
+.calendar-popup .u431-c{
+    width: 100%;
+    padding: 16px 16px 14px;
+    border-radius: 18px;
+}
+
+.calendar-popup .u431-hd{
+    height: 36px;
+}
+
+.calendar-popup .u431-hd b{
+    font-size: 16px;
+}
+
+.calendar-popup .u431-wk{
+    margin-top: 6px;
+}
+
+.calendar-popup .u431-wk span{
+    height: 28px;
+    font-size: 12px;
+}
+
+.calendar-popup .u431-g{
+    grid-template-rows: repeat(6, 38px);
+}
+
+.calendar-popup .u431-d,
+.calendar-popup .u431-sel{
+    width: 36px;
+    height: 36px;
+}
+
+.calendar-popup .u431-d{
+    font-size: 14px;
+}
+
+.calendar-popup .u431-sel{
+    box-shadow: 0 8px 18px -8px var(--ux-accent);
+}
+
+.calendar-popup{
+    min-width: 380px;
 }
