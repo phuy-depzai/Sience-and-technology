@@ -96,7 +96,7 @@ async function submitNewLog() {
         const r = await authFetch(API + '/api/logs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
-            body: JSON.stringify({ action, target, details, severity, author: localStorage.getItem('username') || 'unknown'})
+            body: JSON.stringify({ action, target, details, severity, author: localStorage.getItem('admin_user') || 'unknown'})
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         closeLogDialog();
