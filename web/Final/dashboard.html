@@ -27,13 +27,7 @@
         <h1>Dashboard <span class="status" id="status">LIVE</span></h1>
     </header>
 
-    <section class="date-selector">
-        <label>Xem dữ liệu ngày:</label>
-        <input type="date" id="date-picker">
-        <button onclick="loadByDate()" class="btn-primary" style="padding: 8px 16px;">Xem</button>
-        <button onclick="loadToday()" class="btn-secondary" style="padding: 8px 16px;">Hôm nay</button>
-    </section>
-<section class="dashboard-header">
+   <section class="dashboard-header">
   <div class="dashboard-header__right">
     <div class="node-selector">
       <label for="node-select">Node</label>
@@ -41,6 +35,51 @@
         <select id="node-select">
           <option value="" disabled selected>Đang tải...</option>
         </select>
+      </div>
+    </div>
+
+    <div class="date-selector">
+      <label for="date-picker-btn">Ngày</label>
+
+      <!-- giữ lại input hidden để loadByDate() cũ vẫn chạy -->
+      <input type="date" id="date-picker" hidden>
+
+      <button type="button" id="date-picker-btn" class="date-picker-btn" aria-haspopup="dialog" aria-expanded="false">
+        <span id="selected-date">Hôm nay</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M7 2v3M17 2v3M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      </button>
+
+      <button type="button" class="btn-secondary" style="padding: 8px 16px;" onclick="loadToday()">Hôm nay</button>
+
+      <div id="calendar-popup" class="calendar-popup" hidden>
+        <div class="ux u431">
+          <div class="u431-c">
+            <div class="u431-hd">
+              <b aria-live="polite"></b>
+              <button type="button" class="u431-nav" aria-label="Previous month">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" /></svg>
+              </button>
+              <button type="button" class="u431-nav" aria-label="Next month">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" /></svg>
+              </button>
+            </div>
+            <div class="u431-wk" aria-hidden="true"></div>
+            <div class="u431-gw">
+              <i class="u431-sel" aria-hidden="true"></i>
+              <div class="u431-g" role="grid" aria-label="Dates"></div>
+            </div>
+          </div>
+          <p class="u431-live" role="status"></p>
+        </div>
       </div>
     </div>
   </div>

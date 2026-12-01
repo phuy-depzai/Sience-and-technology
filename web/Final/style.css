@@ -3882,3 +3882,47 @@ div:has(> .db-table-wrapper) {
     box-shadow: 0 0 0 2px rgba(76, 175, 80, 0.18);
     background: rgba(255, 255, 255, 0.08);
 }
+.dashboard-header__right{
+    display:flex;
+    align-items:flex-end;
+    gap:16px;
+    flex-wrap:wrap;
+}
+
+.date-selector{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+}
+
+.date-picker-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    min-width:180px;
+    padding:10px 14px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:var(--card-bg);
+    color:var(--text);
+    font-weight:600;
+    box-shadow:none;
+}
+
+.date-picker-btn svg{
+    flex:0 0 auto;
+    opacity:.8;
+}
+
+.calendar-popup{
+    position:absolute;
+    top:calc(100% + 10px);
+    left:0;
+    z-index:1000;
+}
+
+.calendar-popup[hidden]{
+    display:none;
+}
