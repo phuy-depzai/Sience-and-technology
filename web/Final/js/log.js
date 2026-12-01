@@ -98,6 +98,7 @@ async function submitNewLog() {
     const details = document.getElementById('log-form-details').value.trim();
     const severity = document.getElementById('log-form-severity').value;
     try {
+        
         // Đã xóa X-Auth-Token và author vì authFetch + Backend đã lo
         const r = await authFetch(API + '/api/logs', {
             method: 'POST',
