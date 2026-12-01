@@ -6,7 +6,7 @@ let notesFiltered = [];
 let editingNoteId = null;
 
 function getCurrentAuthor() { 
-    return localStorage.getItem('username') || 'unknown'; 
+    return localStorage.getItem('admin_user') || 'unknown'; 
 }
 
 async function loadNotes() {
