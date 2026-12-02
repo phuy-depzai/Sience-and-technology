@@ -1,98 +1,222 @@
-let lastSeenLogId = parseInt(localStorage.getItem('last_seen_log_id') || '0');
+// Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435
+(function () {
+    const host = document.getElementById('toast-container') || document.createElement('div');
+    host.id = 'toast-container';
+    host.className = 'u435-root';
+    host.setAttribute('aria-label', 'Thông báo');
+    if (!host.isConnected) document.body.appendChild(host);
 
-async function checkNewNotifications() {
-    if (!isAdmin()) return;
-    try {
-        const r = await authFetch(API + '/api/logs?limit=10', { headers: { 'X-Auth-Token': getToken() } });
-        if (!r.ok) return;
-        const logs = await r.json();
-        if (!Array.isArray(logs) || !logs.length) return;
+    const region = document.createElement('div');
+    region.className = 'u435-rg';
+    region.setAttribute('aria-live', 'polite');
+    region.setAttribute('aria-relevant', 'additions');
+    host.replaceChildren(region);
 
-        const newWarns = logs.filter(l => l.id > lastSeenLogId && (l.severity === 'warn' || l.severity === 'error'));
-        const maxId = Math.max(...logs.map(l => l.id), lastSeenLogId);
+    const maxVisible = 3;
+    const lifeDefault = 3500;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const typeInfo = {
+        success: { title: 'Thành công', icon: 'M6 12.5l4 4 8-9' },
+        error: { title: 'Có lỗi xảy ra', icon: 'M12 8v5m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z' },
+        warn: { title: 'Cần chú ý', icon: 'M12 8v5m0 4h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z' },
+        info: { title: 'Thông báo', icon: 'M12 11v5m0-9h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z' }
+    };
+    let items = [];
+    let expanded = false;
+    let paused = false;
 
-        if (newWarns.length > 0) {
-            newWarns.forEach(l => showToast(l));
-            const badge = document.getElementById('log-badge');
-            if (badge) {
-                const current = parseInt(badge.textContent) || 0;
-                badge.textContent = current + newWarns.length;
-                badge.style.display = 'inline-block';
-            }
-        }
-
-        if (maxId > lastSeenLogId) {
-            lastSeenLogId = maxId;
-            localStorage.setItem('last_seen_log_id', String(maxId));
-        }
-    } catch(e) { /* silent */ }
-}
-function showToast(log) {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-
-    const color = log.severity === 'error' ? '#f85149' : '#d29922';
-    const icon = log.severity === 'error' ? '🔴' : '⚠️';
-
-    const toast = document.createElement('div');
-    toast.setAttribute('data-toast', '1');
-    toast.style.cssText = `
-        background: var(--bg-card);
-        border: 1px solid ${color};
-        border-left: 4px solid ${color};
-        border-radius: 10px;
-        padding: 14px 44px 14px 18px;
-        box-shadow: 0 8px 24px rgba(0,0,0,0.3);
-        animation: toastSlideIn 0.3s ease-out;
-        font-size: 13px;
-        position: relative;
-    `;
-    toast.innerHTML = `
-        <button style="position:absolute; top:8px; right:8px; background:none; border:none; color:var(--text-muted); cursor:pointer; font-size:20px; padding:0; line-height:1; width:28px; height:28px; display:flex; align-items:center; justify-content:center; border-radius:6px; transition:all 0.15s;" 
-                onmouseover="this.style.background='rgba(248,81,73,0.15)';this.style.color='#f85149';"
-                onmouseout="this.style.background='none';this.style.color='var(--text-muted)';"
-                onclick="this.closest('[data-toast]').remove(); updateToastClearBtn();">×</button>
-        <div style="font-weight:700; color:${color}; margin-bottom:6px;">${icon} ${log.action}</div>
-        <div style="font-size:12px; color:var(--text); margin-bottom:4px;">${log.details || ''}</div>
-        <div style="font-size:11px; color:var(--text-muted);">
-            🕐 ${log.ts || ''} ${log.target ? '· 🎯 ' + log.target : ''}
-        </div>
-    `;
-
-    container.appendChild(toast);
-    updateToastClearBtn();
-}
-
-function updateToastClearBtn() {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
-    let btn = document.getElementById('toast-clear-all');
-    const count = container.querySelectorAll('[data-toast]').length;
-    
-    if (count > 1) {
-        if (!btn) {
-            btn = document.createElement('button');
-            btn.id = 'toast-clear-all';
-            btn.style.cssText = `
-                align-self: flex-end;
-                background: rgba(248,81,73,0.15);
-                color: #f85149;
-                border: 1px solid rgba(248,81,73,0.3);
-                padding: 6px 12px;
-                border-radius: 6px;
-                font-size: 12px;
-                cursor: pointer;
-                font-weight: 600;
-                font-family: inherit;
-            `;
-            btn.onclick = () => {
-                container.querySelectorAll('[data-toast]').forEach(t => t.remove());
-                updateToastClearBtn();
-            };
-            container.prepend(btn);
-        }
-        btn.textContent = `✕ Đóng tất cả (${count})`;
-    } else if (btn) {
-        btn.remove();
+    function layout() {
+        const live = items.filter(item => !item.gone);
+        live.forEach((item, index) => {
+            const depth = live.length - 1 - index;
+            const y = expanded ? -depth * 64 : -depth * 11;
+            const scale = expanded ? 1 : 1 - depth * 0.055;
+            item.el.style.setProperty('--y', y + 'px');
+            item.el.style.setProperty('--s', scale.toFixed(3));
+            item.el.style.setProperty('--o', depth < maxVisible ? '1' : '0');
+            item.el.style.zIndex = String(20 - depth);
+            item.el.classList.toggle('is-back', !expanded && depth > 0);
+            item.el.setAttribute('aria-hidden', !expanded && depth > 0 ? 'true' : 'false');
+            const close = item.el.querySelector('.u435-x');
+            if (close) close.tabIndex = !expanded && depth > 0 ? -1 : 0;
+        });
+        region.style.height = (expanded && live.length > 1 ? live.length * 56 + (live.length - 1) * 8 : 76) + 'px';
     }
-}
+
+    function clearTimer(item) {
+        if (item.timer) clearTimeout(item.timer);
+        item.timer = null;
+    }
+
+    function startTimer(item) {
+        clearTimer(item);
+        if (item.remaining <= 0 || paused || item.gone) return;
+        item.startedAt = Date.now();
+        item.timer = setTimeout(() => dismiss(item), item.remaining);
+    }
+
+    function setPaused(value) {
+        if (paused === value) return;
+        paused = value;
+        host.classList.toggle('is-paused', paused);
+        items.forEach(item => {
+            if (item.gone || item.remaining <= 0) return;
+            if (paused) {
+                item.remaining = Math.max(0, item.remaining - (Date.now() - item.startedAt));
+                clearTimer(item);
+            } else startTimer(item);
+        });
+    }
+
+    function dismiss(item, quiet) {
+        if (!item || item.gone) return;
+        item.gone = true;
+        clearTimer(item);
+        if (item.el.contains(document.activeElement)) {
+            const remaining = items.filter(candidate => !candidate.gone);
+            const next = remaining[remaining.length - 1];
+            if (next) next.el.querySelector('.u435-x').focus({ preventScroll: true });
+            else { host.tabIndex = -1; host.focus({ preventScroll: true }); }
+        }
+        item.el.style.pointerEvents = 'none';
+        const remove = () => {
+            item.el.remove();
+            items = items.filter(candidate => candidate !== item);
+            layout();
+        };
+        layout();
+        if (reduceMotion.matches || typeof item.el.animate !== 'function') { remove(); return; }
+        item.el.animate([
+            { opacity: quiet ? 0 : 1 },
+            { transform: 'translate3d(0,calc(var(--y,0px) + 14px),0) scale(.94)', opacity: 0 }
+        ], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = remove;
+    }
+
+    function attachSwipe(item) {
+        const el = item.el;
+        let active = false, startX = 0, dx = 0, samples = [];
+        el.addEventListener('pointerdown', event => {
+            if (event.button !== 0 || event.target.closest('button') || item.gone) return;
+            active = true; startX = event.clientX; dx = 0; samples = [[event.clientX, event.timeStamp]];
+            el.classList.add('is-drag');
+            try { el.setPointerCapture(event.pointerId); } catch (_) { /* pointer capture may be unavailable */ }
+        });
+        el.addEventListener('pointermove', event => {
+            if (!active) return;
+            const factor = host.getBoundingClientRect().width / (host.offsetWidth || 1);
+            dx = (event.clientX - startX) / (factor || 1);
+            samples.push([event.clientX, event.timeStamp]);
+            if (samples.length > 5) samples.shift();
+            el.style.setProperty('--x', dx.toFixed(1) + 'px');
+            el.style.opacity = String(Math.max(.35, 1 - Math.abs(dx) / 320));
+        });
+        const finish = () => {
+            if (!active) return;
+            active = false;
+            const first = samples[0], last = samples[samples.length - 1];
+            const speed = first && last && last[1] > first[1] ? (last[0] - first[0]) / (last[1] - first[1]) : 0;
+            el.style.opacity = '';
+            el.classList.remove('is-drag');
+            if (Math.abs(dx) > 80 || Math.abs(speed) > .6) { dismiss(item); return; }
+            el.style.setProperty('--x', '0px');
+            setTimeout(() => el.style.removeProperty('--x'), 650);
+        };
+        el.addEventListener('pointerup', finish);
+        el.addEventListener('pointercancel', finish);
+    }
+
+    function show(options) {
+        const type = typeInfo[options.type] ? options.type : 'info';
+        const typeData = typeInfo[type];
+        const el = document.createElement('article');
+        el.className = 'u435-t u435-' + type;
+        el.setAttribute('role', type === 'error' || type === 'warn' ? 'alert' : 'status');
+
+        const icon = document.createElement('span');
+        icon.className = 'u435-ic';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.innerHTML = `<span class="u435-mark"><svg viewBox="0 0 24 24"><path d="${typeData.icon}"/></svg></span>`;
+
+        const copy = document.createElement('span');
+        copy.className = 'u435-tx';
+        const title = document.createElement('b');
+        title.textContent = options.title || typeData.title;
+        const message = document.createElement('span');
+        message.className = 'u435-msg';
+        message.textContent = options.message || '';
+        copy.append(title, message);
+
+        const close = document.createElement('button');
+        close.type = 'button'; close.className = 'u435-x'; close.setAttribute('aria-label', 'Đóng thông báo');
+        close.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+        const progress = document.createElement('span');
+        progress.className = 'u435-pb'; progress.setAttribute('aria-hidden', 'true');
+        const item = { el, remaining: Math.max(0, Number(options.duration ?? lifeDefault)), timer: null, gone: false, startedAt: 0 };
+        if (item.remaining > 0) {
+            const bar = document.createElement('i');
+            bar.style.animationDuration = item.remaining + 'ms';
+            progress.appendChild(bar);
+        } else progress.hidden = true;
+        close.addEventListener('click', () => dismiss(item));
+        el.append(icon, copy, close, progress);
+        attachSwipe(item);
+        items.push(item);
+
+        if (!reduceMotion.matches) {
+            el.classList.add('is-in');
+            el.style.setProperty('--y', '84px'); el.style.setProperty('--s', '.9'); el.style.setProperty('--o', '0');
+            el.style.transition = 'none';
+        }
+        region.appendChild(el);
+        if (!reduceMotion.matches) { void el.offsetWidth; el.style.removeProperty('transition'); }
+        startTimer(item);
+        const live = items.filter(candidate => !candidate.gone);
+        if (live.length > maxVisible) dismiss(live[0], true);
+        layout();
+        return item;
+    }
+
+    host.addEventListener('mouseenter', () => { expanded = true; layout(); setPaused(true); });
+    host.addEventListener('mouseleave', () => { expanded = false; layout(); setPaused(false); });
+    host.addEventListener('focusin', () => { expanded = true; layout(); setPaused(true); });
+    host.addEventListener('focusout', event => {
+        if (event.relatedTarget && host.contains(event.relatedTarget)) return;
+        expanded = false; layout(); setPaused(false);
+    });
+
+    window.Nofi = { show };
+    window.customNotify = function customNotify(message, type, duration) {
+        return show({ message: String(message ?? ''), type: type || 'info', duration: duration ?? lifeDefault });
+    };
+
+    let lastSeenLogId = parseInt(localStorage.getItem('last_seen_log_id') || '0', 10) || 0;
+    window.checkNewNotifications = async function checkNewNotifications() {
+        if (typeof isAdmin !== 'function' || !isAdmin()) return;
+        try {
+            const response = await authFetch(API + '/api/logs?limit=10', { headers: { 'X-Auth-Token': getToken() } });
+            if (!response.ok) return;
+            const logs = await response.json();
+            if (!Array.isArray(logs) || logs.length === 0) return;
+            const newWarnings = logs.filter(log => log.id > lastSeenLogId && (log.severity === 'warn' || log.severity === 'error'));
+            const maxId = Math.max(...logs.map(log => log.id), lastSeenLogId);
+            newWarnings.forEach(log => window.showToast(log));
+            if (newWarnings.length) {
+                const badge = document.getElementById('log-badge');
+                if (badge) {
+                    badge.textContent = (parseInt(badge.textContent, 10) || 0) + newWarnings.length;
+                    badge.style.display = 'inline-block';
+                }
+            }
+            if (maxId > lastSeenLogId) {
+                lastSeenLogId = maxId;
+                localStorage.setItem('last_seen_log_id', String(maxId));
+            }
+        } catch (_) { /* keep polling quiet when the log service is unavailable */ }
+    };
+
+    window.showToast = function showToast(log) {
+        const severity = log && log.severity === 'error' ? 'error' : 'warn';
+        const details = [log && log.details, log && log.ts, log && log.target ? 'Node: ' + log.target : ''].filter(Boolean).join(' · ');
+        show({ type: severity, title: (log && log.action) || 'Cảnh báo hệ thống', message: details, duration: 7000 });
+    };
+})();
