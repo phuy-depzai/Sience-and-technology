@@ -112,19 +112,22 @@ async function submitNote() {
             body: JSON.stringify(body)
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        logAction(isEdit ? 'note_updated' : 'note_created', 'note#' + (editingNoteId || 'new'), title, 'info');
+        const logged = await logAction(isEdit ? 'note_updated' : 'note_created', 'note#' + (editingNoteId || 'new'), title, 'info');
         closeNoteDialog();
         await loadNotes();
+        if (!logged) customNotify('Đã lưu ghi chú nhưng không ghi được audit log', 'warn');
     } catch(e) { customNotify('Lưu thất bại: ' + e.message, 'error'); }
 }
 
 async function deleteNote(id) {
     if (!(await customConfirm('Xóa ghi chú #' + id + '?'))) return;
     try {
+        const noteTitle = notesData.find(note => note.id === id)?.title || '';
         const r = await authFetch(API + '/api/notes/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        logAction('note_deleted', 'note#' + id, '', 'warn');
+        const logged = await logAction('note_deleted', 'note#' + id, noteTitle, 'warn');
         await loadNotes();
+        if (!logged) customNotify('Đã xóa ghi chú nhưng không ghi được audit log', 'warn');
     } catch(e) { customNotify('Xóa thất bại: ' + e.message, 'error'); }
 }
 

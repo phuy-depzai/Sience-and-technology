@@ -1,6 +1,6 @@
 async function logAction(action, target, details, severity) {
     try {
-        await authFetch(API + '/api/logs', {
+        const r = await authFetch(API + '/api/logs', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -14,8 +14,15 @@ async function logAction(action, target, details, severity) {
                 // Đã xóa author ở đây vì Backend tự lấy từ Token
             })
         });
+        if (!r.ok) {
+            let message = 'HTTP ' + r.status;
+            try { const d = await r.json(); if (d.error) message = d.error; } catch (_) { }
+            throw new Error(message);
+        }
+        return true;
     } catch(e) {
         console.warn('[LOG]', e);
+        return false;
     }
 }
 
