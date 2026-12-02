@@ -12,7 +12,7 @@
     region.setAttribute('aria-relevant', 'additions');
     host.replaceChildren(region);
 
-    const maxVisible = 3;
+    const maxVisible = 5;
     const lifeDefault = 3500;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const typeInfo = {
@@ -27,9 +27,11 @@
 
     function layout() {
         const live = items.filter(item => !item.gone);
-        live.forEach((item, index) => {
-            const depth = live.length - 1 - index;
-            const y = expanded ? -depth * 64 : -depth * 11;
+        let offsetY = 0;
+        for (let i = live.length - 1; i >= 0; i--) {
+            const item = live[i];
+            const depth = live.length - 1 - i;
+            const y = expanded ? offsetY : depth * 11;
             const scale = expanded ? 1 : 1 - depth * 0.055;
             item.el.style.setProperty('--y', y + 'px');
             item.el.style.setProperty('--s', scale.toFixed(3));
@@ -39,8 +41,13 @@
             item.el.setAttribute('aria-hidden', !expanded && depth > 0 ? 'true' : 'false');
             const close = item.el.querySelector('.u435-x');
             if (close) close.tabIndex = !expanded && depth > 0 ? -1 : 0;
-        });
-        region.style.height = (expanded && live.length > 1 ? live.length * 56 + (live.length - 1) * 8 : 76) + 'px';
+            if (depth < maxVisible) {
+                offsetY += (item.el.offsetHeight || 64) + 10;
+            }
+        }
+        const stackDepth = Math.min(Math.max(live.length - 1, 0), maxVisible - 1);
+        const frontH = live.length ? (live[live.length - 1].el.offsetHeight || 64) : 64;
+        region.style.height = (expanded && live.length > 1 ? Math.max(0, offsetY - 10) : frontH + stackDepth * 11) + 'px';
     }
 
     function clearTimer(item) {
@@ -88,7 +95,7 @@
         if (reduceMotion.matches || typeof item.el.animate !== 'function') { remove(); return; }
         item.el.animate([
             { opacity: quiet ? 0 : 1 },
-            { transform: 'translate3d(0,calc(var(--y,0px) + 14px),0) scale(.94)', opacity: 0 }
+            { transform: 'translate3d(0,calc(var(--y,0px) - 14px),0) scale(.94)', opacity: 0 }
         ], { duration: 260, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' }).onfinish = remove;
     }
 
@@ -164,7 +171,7 @@
 
         if (!reduceMotion.matches) {
             el.classList.add('is-in');
-            el.style.setProperty('--y', '84px'); el.style.setProperty('--s', '.9'); el.style.setProperty('--o', '0');
+            el.style.setProperty('--y', '-48px'); el.style.setProperty('--s', '.9'); el.style.setProperty('--o', '0');
             el.style.transition = 'none';
         }
         region.appendChild(el);
