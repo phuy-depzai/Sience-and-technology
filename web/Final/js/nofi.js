@@ -264,7 +264,12 @@
 
     window.Nofi = { show, showLog };
     window.customNotify = function customNotify(message, type, duration) {
-        return show({ message: String(message ?? ''), type: type || 'info', duration: duration ?? lifeDefault });
+        const notifyType = type || 'info';
+        let notifyMessage = String(message ?? '');
+        if (notifyType === 'error' && /\bHTTP\s*\d{3}\b/i.test(notifyMessage)) {
+            notifyMessage = 'Có lỗi xảy ra, vui lòng thử lại.';
+        }
+        return show({ message: notifyMessage, type: notifyType, duration: duration ?? lifeDefault });
     };
 
     const savedLogId = localStorage.getItem('last_seen_log_id');

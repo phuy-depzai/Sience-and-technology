@@ -610,8 +610,9 @@ ws.onmessage = (e) => {
         updateFromWS(d);
     } catch(err) {}
 };
-    ws.onclose = () => { console.log('[WS] disconnected, retry 3s'); clearInterval(wsPingInterval); setTimeout(connectWebSocket, 3000); };
-    ws.onerror = () => console.error('[WS] error');
+    ws.onclose = () => { clearInterval(wsPingInterval); setTimeout(connectWebSocket, 3000); };
+    // Browser logs handshake failures itself; keep reconnecting without duplicating it here.
+    ws.onerror = () => {};
 }
 
 function updateFromWS(d) {

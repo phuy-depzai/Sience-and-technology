@@ -73,8 +73,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 210,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "ca1d8ea9e66e71f9"
@@ -98,8 +98,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 280,
+    "x": 260,
+    "y": 200,
     "wires": [
       [
         "c7a129787040dc63"
@@ -113,8 +113,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 510,
-    "y": 280,
+    "x": 400,
+    "y": 200,
     "wires": []
   },
   {
@@ -127,8 +127,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 210,
-    "y": 180,
+    "x": 800,
+    "y": 80,
     "wires": [
       [
         "2a30c08b5be0ab77"
@@ -152,8 +152,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 350,
-    "y": 180,
+    "x": 940,
+    "y": 80,
     "wires": [
       [
         "b4ccb2884c56ae11"
@@ -167,8 +167,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 510,
-    "y": 180,
+    "x": 1100,
+    "y": 80,
     "wires": []
   },
   {
@@ -181,8 +181,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 210,
-    "y": 380,
+    "x": 900,
+    "y": 200,
     "wires": [
       [
         "751f1b5c720c215a"
@@ -206,8 +206,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 360,
-    "y": 380,
+    "x": 1050,
+    "y": 200,
     "wires": [
       [
         "0d2a648c829f5bc2"
@@ -221,8 +221,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 510,
-    "y": 380,
+    "x": 1200,
+    "y": 200,
     "wires": []
   },
   {
@@ -233,8 +233,8 @@
     "sqlquery": "fixed",
     "sql": "SELECT COUNT(*) as count, MAX(ts) as last_seen FROM sensor;",
     "name": "sys",
-    "x": 310,
-    "y": 440,
+    "x": 1000,
+    "y": 260,
     "wires": [
       [
         "e568e6c2b7e56d79"
@@ -251,8 +251,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 210,
-    "y": 180,
+    "x": 830,
+    "y": 80,
     "wires": [
       [
         "d8f4da0a4863fabf"
@@ -267,8 +267,8 @@
     "sqlquery": "fixed",
     "sql": "SELECT id, name, lat, lng FROM nodes ORDER BY id ASC;\n\n",
     "name": "loc",
-    "x": 330,
-    "y": 240,
+    "x": 950,
+    "y": 140,
     "wires": [
       [
         "9cc3390fdf073b97"
@@ -287,8 +287,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 350,
-    "y": 180,
+    "x": 970,
+    "y": 80,
     "wires": [
       [
         "b00ba6396a32da6c"
@@ -302,8 +302,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 510,
-    "y": 180,
+    "x": 1130,
+    "y": 80,
     "wires": []
   },
   {
@@ -316,8 +316,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 220,
-    "y": 340,
+    "x": 100,
+    "y": 260,
     "wires": [
       [
         "7ae296092f41b35a"
@@ -341,8 +341,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 360,
-    "y": 340,
+    "x": 240,
+    "y": 260,
     "wires": [
       [
         "f72cf4cd3623abbe"
@@ -357,8 +357,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "an",
-    "x": 450,
-    "y": 400,
+    "x": 330,
+    "y": 320,
     "wires": [
       [
         "26807fce7537e90a"
@@ -377,8 +377,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 520,
-    "y": 340,
+    "x": 400,
+    "y": 260,
     "wires": [
       [
         "956cccb5189a3122"
@@ -392,8 +392,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 650,
-    "y": 340,
+    "x": 530,
+    "y": 260,
     "wires": []
   },
   {
@@ -406,8 +406,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 220,
-    "y": 600,
+    "x": 100,
+    "y": 440,
     "wires": [
       [
         "030d91130a55b7ef"
@@ -431,8 +431,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 360,
-    "y": 600,
+    "x": 240,
+    "y": 440,
     "wires": [
       [
         "7693ea90c7c7325e"
@@ -447,8 +447,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "del",
-    "x": 470,
-    "y": 740,
+    "x": 350,
+    "y": 580,
     "wires": [
       [
         "253ee31cc016569f"
@@ -467,8 +467,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 530,
-    "y": 600,
+    "x": 410,
+    "y": 440,
     "wires": [
       [
         "c973a5b308eafdf4"
@@ -482,8 +482,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 670,
-    "y": 600,
+    "x": 550,
+    "y": 440,
     "wires": []
   },
   {
@@ -496,7 +496,7 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 800,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -521,7 +521,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1030,
+    "x": 330,
     "y": 80,
     "wires": [
       [
@@ -536,7 +536,7 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1270,
+    "x": 570,
     "y": 80,
     "wires": []
   },
@@ -550,8 +550,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 150,
-    "y": 1000,
+    "x": 100,
+    "y": 680,
     "wires": [
       [
         "7edda82d644105b3"
@@ -575,8 +575,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 430,
-    "y": 1000,
+    "x": 380,
+    "y": 680,
     "wires": [
       [
         "f6fdd63350f522a6"
@@ -590,8 +590,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 690,
-    "y": 1000,
+    "x": 640,
+    "y": 680,
     "wires": []
   },
   {
@@ -604,7 +604,7 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 130,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -629,7 +629,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 610,
+    "x": 580,
     "y": 80,
     "wires": [
       [
@@ -649,7 +649,7 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 810,
+    "x": 780,
     "y": 80,
     "wires": [
       [
@@ -664,7 +664,7 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 990,
+    "x": 960,
     "y": 80,
     "wires": []
   },
@@ -678,8 +678,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 130,
-    "y": 180,
+    "x": 1630,
+    "y": 80,
     "wires": [
       [
         "dbg_post_fn"
@@ -703,8 +703,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 570,
-    "y": 180,
+    "x": 2070,
+    "y": 80,
     "wires": [
       [
         "dbg_post_http"
@@ -718,8 +718,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 990,
-    "y": 180,
+    "x": 2490,
+    "y": 80,
     "wires": []
   },
   {
@@ -732,8 +732,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 150,
-    "y": 380,
+    "x": 1630,
+    "y": 200,
     "wires": [
       [
         "dbg_del1_fn"
@@ -757,8 +757,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 380,
+    "x": 1850,
+    "y": 200,
     "wires": [
       [
         "dbg_del1_sqlite"
@@ -773,8 +773,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "del 1",
-    "x": 570,
-    "y": 380,
+    "x": 2050,
+    "y": 200,
     "wires": [
       [
         "dbg_del1_resp"
@@ -793,8 +793,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 780,
-    "y": 380,
+    "x": 2260,
+    "y": 200,
     "wires": [
       [
         "dbg_del1_http"
@@ -808,8 +808,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 960,
-    "y": 380,
+    "x": 2440,
+    "y": 200,
     "wires": []
   },
   {
@@ -822,8 +822,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 150,
-    "y": 480,
+    "x": 100,
+    "y": 320,
     "wires": [
       [
         "dbg_clear_fn"
@@ -847,8 +847,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 540,
-    "y": 480,
+    "x": 490,
+    "y": 320,
     "wires": [
       [
         "dbg_clear_resp"
@@ -867,8 +867,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 770,
-    "y": 480,
+    "x": 720,
+    "y": 320,
     "wires": [
       [
         "dbg_clear_http"
@@ -882,8 +882,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 950,
-    "y": 480,
+    "x": 900,
+    "y": 320,
     "wires": []
   },
   {
@@ -896,8 +896,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 140,
-    "y": 580,
+    "x": 1630,
+    "y": 320,
     "wires": [
       [
         "preset_get_fn"
@@ -921,8 +921,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 360,
-    "y": 580,
+    "x": 1850,
+    "y": 320,
     "wires": [
       [
         "preset_get_sqlite"
@@ -937,8 +937,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "read presets",
-    "x": 580,
-    "y": 580,
+    "x": 2070,
+    "y": 320,
     "wires": [
       [
         "preset_get_resp"
@@ -957,8 +957,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 800,
-    "y": 580,
+    "x": 2290,
+    "y": 320,
     "wires": [
       [
         "preset_get_http"
@@ -972,8 +972,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 980,
-    "y": 580,
+    "x": 2470,
+    "y": 320,
     "wires": []
   },
   {
@@ -986,8 +986,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 140,
-    "y": 680,
+    "x": 100,
+    "y": 440,
     "wires": [
       [
         "preset_post_fn"
@@ -1011,8 +1011,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 360,
-    "y": 680,
+    "x": 320,
+    "y": 440,
     "wires": [
       [
         "preset_post_sqlite"
@@ -1027,8 +1027,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "insert preset",
-    "x": 580,
-    "y": 680,
+    "x": 540,
+    "y": 440,
     "wires": [
       [
         "preset_post_resp"
@@ -1047,8 +1047,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 800,
-    "y": 680,
+    "x": 760,
+    "y": 440,
     "wires": [
       [
         "preset_post_http"
@@ -1062,8 +1062,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 980,
-    "y": 680,
+    "x": 940,
+    "y": 440,
     "wires": []
   },
   {
@@ -1076,8 +1076,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 150,
-    "y": 780,
+    "x": 1630,
+    "y": 440,
     "wires": [
       [
         "preset_put_fn"
@@ -1101,8 +1101,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 780,
+    "x": 1850,
+    "y": 440,
     "wires": [
       [
         "preset_put_sqlite"
@@ -1117,8 +1117,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "update preset",
-    "x": 590,
-    "y": 780,
+    "x": 2070,
+    "y": 440,
     "wires": [
       [
         "preset_put_resp"
@@ -1137,8 +1137,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 800,
-    "y": 780,
+    "x": 2280,
+    "y": 440,
     "wires": [
       [
         "preset_put_http"
@@ -1152,8 +1152,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 980,
-    "y": 780,
+    "x": 2460,
+    "y": 440,
     "wires": []
   },
   {
@@ -1166,8 +1166,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
-    "y": 880,
+    "x": 100,
+    "y": 560,
     "wires": [
       [
         "preset_del_fn"
@@ -1191,8 +1191,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 880,
+    "x": 310,
+    "y": 560,
     "wires": [
       [
         "preset_del_sqlite"
@@ -1207,8 +1207,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "del preset",
-    "x": 580,
-    "y": 880,
+    "x": 520,
+    "y": 560,
     "wires": [
       [
         "preset_del_resp"
@@ -1227,8 +1227,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 800,
-    "y": 880,
+    "x": 740,
+    "y": 560,
     "wires": [
       [
         "preset_del_http"
@@ -1242,8 +1242,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 980,
-    "y": 880,
+    "x": 920,
+    "y": 560,
     "wires": []
   },
   {
@@ -1256,8 +1256,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 120,
-    "y": 980,
+    "x": 1630,
+    "y": 560,
     "wires": [
       [
         "dbg_put_fn"
@@ -1281,8 +1281,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 330,
-    "y": 980,
+    "x": 1840,
+    "y": 560,
     "wires": [
       [
         "dbg_put_sqlite"
@@ -1297,8 +1297,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "update debug",
-    "x": 550,
-    "y": 980,
+    "x": 2060,
+    "y": 560,
     "wires": [
       [
         "dbg_put_resp"
@@ -1317,8 +1317,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 770,
-    "y": 980,
+    "x": 2280,
+    "y": 560,
     "wires": [
       [
         "dbg_put_http"
@@ -1332,8 +1332,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 950,
-    "y": 980,
+    "x": 2460,
+    "y": 560,
     "wires": []
   },
   {
@@ -1346,8 +1346,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
-    "y": 1080,
+    "x": 100,
+    "y": 680,
     "wires": [
       [
         "dbg_clone_fn1"
@@ -1371,8 +1371,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 380,
-    "y": 1080,
+    "x": 320,
+    "y": 680,
     "wires": [
       [
         "dbg_clone_sqlite1"
@@ -1387,8 +1387,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "read sensor",
-    "x": 600,
-    "y": 1080,
+    "x": 540,
+    "y": 680,
     "wires": [
       [
         "dbg_clone_fn2"
@@ -1407,8 +1407,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 810,
-    "y": 1080,
+    "x": 750,
+    "y": 680,
     "wires": [
       [
         "dbg_clone_sqlite2"
@@ -1423,8 +1423,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "clone insert",
-    "x": 1030,
-    "y": 1080,
+    "x": 970,
+    "y": 680,
     "wires": [
       [
         "dbg_clone_resp"
@@ -1443,8 +1443,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1250,
-    "y": 1080,
+    "x": 1190,
+    "y": 680,
     "wires": [
       [
         "dbg_clone_http"
@@ -1458,8 +1458,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1430,
-    "y": 1080,
+    "x": 1370,
+    "y": 680,
     "wires": []
   },
   {
@@ -1472,8 +1472,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 130,
-    "y": 1180,
+    "x": 1630,
+    "y": 680,
     "wires": [
       [
         "dbg_restore_fn1"
@@ -1497,8 +1497,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 350,
-    "y": 1180,
+    "x": 1850,
+    "y": 680,
     "wires": [
       [
         "dbg_restore_sqlite1"
@@ -1513,8 +1513,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "read original",
-    "x": 570,
-    "y": 1180,
+    "x": 2070,
+    "y": 680,
     "wires": [
       [
         "dbg_restore_fn2"
@@ -1533,8 +1533,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 810,
-    "y": 1180,
+    "x": 2310,
+    "y": 680,
     "wires": [
       [
         "dbg_restore_sqlite2"
@@ -1549,8 +1549,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "restore update",
-    "x": 1030,
-    "y": 1180,
+    "x": 2530,
+    "y": 680,
     "wires": [
       [
         "dbg_restore_resp"
@@ -1569,8 +1569,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1250,
-    "y": 1180,
+    "x": 2750,
+    "y": 680,
     "wires": [
       [
         "dbg_restore_http"
@@ -1584,8 +1584,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1430,
-    "y": 1180,
+    "x": 2930,
+    "y": 680,
     "wires": []
   },
   {
@@ -1598,8 +1598,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 110,
-    "y": 1280,
+    "x": 100,
+    "y": 800,
     "wires": [
       [
         "dbg_sim_fn"
@@ -1623,8 +1623,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 530,
-    "y": 1280,
+    "x": 520,
+    "y": 800,
     "wires": [
       [
         "dbg_sim_resp"
@@ -1643,8 +1643,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 770,
-    "y": 1280,
+    "x": 760,
+    "y": 800,
     "wires": [
       [
         "dbg_sim_http"
@@ -1658,8 +1658,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 950,
-    "y": 1280,
+    "x": 940,
+    "y": 800,
     "wires": []
   },
   {
@@ -1672,7 +1672,7 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 90,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -1697,7 +1697,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 310,
+    "x": 320,
     "y": 80,
     "wires": [
       [
@@ -1713,7 +1713,7 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "read logs",
-    "x": 530,
+    "x": 540,
     "y": 80,
     "wires": [
       [
@@ -1733,7 +1733,7 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 750,
+    "x": 760,
     "y": 80,
     "wires": [
       [
@@ -1748,7 +1748,7 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 930,
+    "x": 940,
     "y": 80,
     "wires": []
   },
@@ -1762,8 +1762,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 90,
-    "y": 180,
+    "x": 1200,
+    "y": 80,
     "wires": [
       [
         "logs_post_fn"
@@ -1787,8 +1787,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 540,
-    "y": 180,
+    "x": 1650,
+    "y": 80,
     "wires": [
       [
         "logs_post_http"
@@ -1802,8 +1802,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 930,
-    "y": 180,
+    "x": 2040,
+    "y": 80,
     "wires": []
   },
   {
@@ -1816,8 +1816,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 110,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "logs_del_fn"
@@ -1841,8 +1841,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 330,
-    "y": 280,
+    "x": 320,
+    "y": 200,
     "wires": [
       [
         "logs_del_sqlite"
@@ -1857,8 +1857,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "del log",
-    "x": 550,
-    "y": 280,
+    "x": 540,
+    "y": 200,
     "wires": [
       [
         "logs_del_resp"
@@ -1877,8 +1877,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 770,
-    "y": 280,
+    "x": 760,
+    "y": 200,
     "wires": [
       [
         "logs_del_http"
@@ -1892,8 +1892,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 950,
-    "y": 280,
+    "x": 940,
+    "y": 200,
     "wires": []
   },
   {
@@ -1906,8 +1906,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 110,
-    "y": 1380,
+    "x": 1630,
+    "y": 800,
     "wires": [
       [
         "dbg_cloneall_fn1"
@@ -1931,8 +1931,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 350,
-    "y": 1380,
+    "x": 1870,
+    "y": 800,
     "wires": [
       [
         "dbg_cloneall_sqlite1"
@@ -1947,8 +1947,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "read sensors",
-    "x": 570,
-    "y": 1380,
+    "x": 2090,
+    "y": 800,
     "wires": [
       [
         "dbg_cloneall_fn2"
@@ -1967,8 +1967,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 810,
-    "y": 1380,
+    "x": 2330,
+    "y": 800,
     "wires": [
       [
         "dbg_cloneall_sqlite2"
@@ -1983,8 +1983,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "clone-all insert",
-    "x": 1030,
-    "y": 1380,
+    "x": 2550,
+    "y": 800,
     "wires": [
       [
         "dbg_cloneall_resp"
@@ -2003,8 +2003,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1250,
-    "y": 1380,
+    "x": 2770,
+    "y": 800,
     "wires": [
       [
         "dbg_cloneall_http"
@@ -2018,8 +2018,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1430,
-    "y": 1380,
+    "x": 2950,
+    "y": 800,
     "wires": []
   },
   {
@@ -2029,7 +2029,7 @@
     "name": "GET /api/notes",
     "url": "/api/notes",
     "method": "get",
-    "x": 120,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -2050,7 +2050,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 350,
+    "x": 330,
     "y": 80,
     "wires": [
       [
@@ -2065,7 +2065,7 @@
     "mydb": "b43b308a348aa46b",
     "sqlquery": "msg.topic",
     "name": "read notes",
-    "x": 570,
+    "x": 550,
     "y": 80,
     "wires": [
       [
@@ -2080,7 +2080,7 @@
     "name": "resp notes",
     "func": "if (msg.statusCode === 401) { msg.payload = { error: 'Unauthorized' }; } else { msg.statusCode = 200; }\nmsg.headers = { 'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*' };\nreturn msg;",
     "outputs": 1,
-    "x": 790,
+    "x": 770,
     "y": 80,
     "wires": [
       [
@@ -2093,7 +2093,7 @@
     "type": "http response",
     "z": "db4031d64036b996",
     "name": "",
-    "x": 970,
+    "x": 950,
     "y": 80,
     "wires": []
   },
@@ -2104,8 +2104,8 @@
     "name": "POST /api/notes",
     "url": "/api/notes",
     "method": "post",
-    "x": 120,
-    "y": 180,
+    "x": 1220,
+    "y": 80,
     "wires": [
       [
         "notes_post_fn"
@@ -2129,8 +2129,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 570,
-    "y": 180,
+    "x": 1670,
+    "y": 80,
     "wires": [
       [
         "notes_post_http"
@@ -2142,8 +2142,8 @@
     "type": "http response",
     "z": "db4031d64036b996",
     "name": "",
-    "x": 970,
-    "y": 180,
+    "x": 2070,
+    "y": 80,
     "wires": []
   },
   {
@@ -2153,8 +2153,8 @@
     "name": "PUT /api/notes/:id",
     "url": "/api/notes/:id",
     "method": "put",
-    "x": 140,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "notes_put_fn"
@@ -2178,8 +2178,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 570,
-    "y": 280,
+    "x": 530,
+    "y": 200,
     "wires": [
       [
         "notes_put_http"
@@ -2191,8 +2191,8 @@
     "type": "http response",
     "z": "db4031d64036b996",
     "name": "",
-    "x": 1000,
-    "y": 280,
+    "x": 960,
+    "y": 200,
     "wires": []
   },
   {
@@ -2202,8 +2202,8 @@
     "name": "DELETE /api/notes/:id",
     "url": "/api/notes/:id",
     "method": "delete",
-    "x": 150,
-    "y": 380,
+    "x": 1220,
+    "y": 200,
     "wires": [
       [
         "notes_del_fn"
@@ -2223,8 +2223,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 380,
+    "x": 1440,
+    "y": 200,
     "wires": [
       [
         "notes_del_sqlite"
@@ -2238,8 +2238,8 @@
     "mydb": "b43b308a348aa46b",
     "sqlquery": "msg.topic",
     "name": "del note",
-    "x": 590,
-    "y": 380,
+    "x": 1660,
+    "y": 200,
     "wires": [
       [
         "notes_del_resp"
@@ -2253,8 +2253,8 @@
     "name": "OK del note",
     "func": "if (msg.statusCode === 401 || msg.statusCode === 400) {} else { msg.statusCode = 200; msg.payload = { ok: true }; }\nmsg.headers = { 'Content-Type':'application/json', 'Access-Control-Allow-Origin':'*' };\nreturn msg;",
     "outputs": 1,
-    "x": 790,
-    "y": 380,
+    "x": 1860,
+    "y": 200,
     "wires": [
       [
         "notes_del_http"
@@ -2266,8 +2266,8 @@
     "type": "http response",
     "z": "db4031d64036b996",
     "name": "",
-    "x": 970,
-    "y": 380,
+    "x": 2040,
+    "y": 200,
     "wires": []
   },
   {
@@ -2280,7 +2280,7 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 210,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -2317,7 +2317,7 @@
         "module": "crypto"
       }
     ],
-    "x": 410,
+    "x": 300,
     "y": 80,
     "wires": [
       [
@@ -2332,7 +2332,7 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 610,
+    "x": 500,
     "y": 80,
     "wires": []
   },
@@ -2346,8 +2346,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 150,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "totp_setup_fn"
@@ -2379,8 +2379,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 280,
+    "x": 320,
+    "y": 200,
     "wires": [
       [
         "totp_setup_http"
@@ -2394,8 +2394,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 590,
-    "y": 280,
+    "x": 540,
+    "y": 200,
     "wires": []
   },
   {
@@ -2408,8 +2408,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
-    "y": 380,
+    "x": 800,
+    "y": 200,
     "wires": [
       [
         "totp_verify_fn"
@@ -2445,8 +2445,8 @@
         "module": "crypto"
       }
     ],
-    "x": 380,
-    "y": 380,
+    "x": 1020,
+    "y": 200,
     "wires": [
       [
         "totp_verify_http"
@@ -2460,8 +2460,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 600,
-    "y": 380,
+    "x": 1240,
+    "y": 200,
     "wires": []
   },
   {
@@ -2474,8 +2474,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
-    "y": 480,
+    "x": 100,
+    "y": 320,
     "wires": [
       [
         "totp_reset_fn"
@@ -2507,8 +2507,8 @@
         "module": "speakeasy"
       }
     ],
-    "x": 380,
-    "y": 480,
+    "x": 320,
+    "y": 320,
     "wires": [
       [
         "totp_reset_http"
@@ -2522,8 +2522,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 600,
-    "y": 480,
+    "x": 540,
+    "y": 320,
     "wires": []
   },
   {
@@ -2536,7 +2536,7 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -2561,7 +2561,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
+    "x": 310,
     "y": 80,
     "wires": [
       [
@@ -2576,7 +2576,7 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 570,
+    "x": 510,
     "y": 80,
     "wires": []
   },
@@ -2590,8 +2590,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 150,
-    "y": 580,
+    "x": 800,
+    "y": 320,
     "wires": [
       [
         "me_get_fn"
@@ -2615,8 +2615,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 350,
-    "y": 580,
+    "x": 1000,
+    "y": 320,
     "wires": [
       [
         "me_get_http"
@@ -2630,8 +2630,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 550,
-    "y": 580,
+    "x": 1200,
+    "y": 320,
     "wires": []
   },
   {
@@ -2644,8 +2644,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
-    "y": 180,
+    "x": 770,
+    "y": 80,
     "wires": [
       [
         "users_post_fn"
@@ -2673,8 +2673,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 370,
-    "y": 180,
+    "x": 980,
+    "y": 80,
     "wires": [
       [
         "users_post_http"
@@ -2688,8 +2688,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 570,
-    "y": 180,
+    "x": 1180,
+    "y": 80,
     "wires": []
   },
   {
@@ -2702,8 +2702,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 170,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "users_put_fn"
@@ -2731,8 +2731,8 @@
         "module": "bcryptjs"
       }
     ],
-    "x": 380,
-    "y": 280,
+    "x": 310,
+    "y": 200,
     "wires": [
       [
         "users_put_http"
@@ -2746,8 +2746,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 580,
-    "y": 280,
+    "x": 510,
+    "y": 200,
     "wires": []
   },
   {
@@ -2760,8 +2760,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 180,
-    "y": 380,
+    "x": 770,
+    "y": 200,
     "wires": [
       [
         "users_del_fn"
@@ -2789,8 +2789,8 @@
         "module": "bcryptjs"
       }
     ],
-    "x": 380,
-    "y": 380,
+    "x": 970,
+    "y": 200,
     "wires": [
       [
         "users_del_http"
@@ -2804,8 +2804,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 580,
-    "y": 380,
+    "x": 1170,
+    "y": 200,
     "wires": []
   },
   {
@@ -2818,8 +2818,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 160,
-    "y": 680,
+    "x": 100,
+    "y": 440,
     "wires": [
       [
         "totp_qr_fn"
@@ -2855,8 +2855,8 @@
         "module": "qrcode"
       }
     ],
-    "x": 380,
-    "y": 680,
+    "x": 320,
+    "y": 440,
     "wires": [
       [
         "totp_qr_http"
@@ -2870,8 +2870,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 600,
-    "y": 680,
+    "x": 540,
+    "y": 440,
     "wires": []
   },
   {
@@ -2881,8 +2881,8 @@
     "name": "GET /api/notes/:id/comments",
     "url": "/api/notes/:id/comments",
     "method": "get",
-    "x": 200,
-    "y": 480,
+    "x": 100,
+    "y": 320,
     "wires": [
       [
         "nc_list_fn"
@@ -2902,8 +2902,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 440,
-    "y": 480,
+    "x": 340,
+    "y": 320,
     "wires": [
       [
         "nc_list_http"
@@ -2914,8 +2914,8 @@
     "id": "nc_list_http",
     "type": "http response",
     "z": "db4031d64036b996",
-    "x": 660,
-    "y": 480,
+    "x": 560,
+    "y": 320,
     "wires": []
   },
   {
@@ -2925,8 +2925,8 @@
     "name": "POST /api/notes/:id/comments",
     "url": "/api/notes/:id/comments",
     "method": "post",
-    "x": 210,
-    "y": 580,
+    "x": 1220,
+    "y": 320,
     "wires": [
       [
         "nc_create_fn"
@@ -2946,8 +2946,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 440,
-    "y": 580,
+    "x": 1450,
+    "y": 320,
     "wires": [
       [
         "nc_create_http"
@@ -2958,8 +2958,8 @@
     "id": "nc_create_http",
     "type": "http response",
     "z": "db4031d64036b996",
-    "x": 660,
-    "y": 580,
+    "x": 1670,
+    "y": 320,
     "wires": []
   },
   {
@@ -2969,8 +2969,8 @@
     "name": "DELETE /api/comments/:id",
     "url": "/api/comments/:id",
     "method": "delete",
-    "x": 200,
-    "y": 680,
+    "x": 100,
+    "y": 440,
     "wires": [
       [
         "nc_del_fn"
@@ -2990,8 +2990,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 430,
-    "y": 680,
+    "x": 330,
+    "y": 440,
     "wires": [
       [
         "nc_del_http"
@@ -3002,8 +3002,8 @@
     "id": "nc_del_http",
     "type": "http response",
     "z": "db4031d64036b996",
-    "x": 650,
-    "y": 680,
+    "x": 550,
+    "y": 440,
     "wires": []
   },
   {
@@ -3013,8 +3013,8 @@
     "name": "GET /api/incidents",
     "url": "/api/incidents",
     "method": "get",
-    "x": 190,
-    "y": 480,
+    "x": 100,
+    "y": 320,
     "wires": [
       [
         "inc_list_fn"
@@ -3038,8 +3038,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 410,
-    "y": 480,
+    "x": 320,
+    "y": 320,
     "wires": [
       [
         "inc_list_http"
@@ -3050,8 +3050,8 @@
     "id": "inc_list_http",
     "type": "http response",
     "z": "a0e0dd144151fadf",
-    "x": 630,
-    "y": 480,
+    "x": 540,
+    "y": 320,
     "wires": []
   },
   {
@@ -3061,8 +3061,8 @@
     "name": "POST /api/incidents",
     "url": "/api/incidents",
     "method": "post",
-    "x": 200,
-    "y": 580,
+    "x": 1200,
+    "y": 320,
     "wires": [
       [
         "inc_create_fn"
@@ -3086,8 +3086,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 420,
-    "y": 580,
+    "x": 1420,
+    "y": 320,
     "wires": [
       [
         "inc_create_http"
@@ -3098,8 +3098,8 @@
     "id": "inc_create_http",
     "type": "http response",
     "z": "a0e0dd144151fadf",
-    "x": 640,
-    "y": 580,
+    "x": 1640,
+    "y": 320,
     "wires": []
   },
   {
@@ -3109,8 +3109,8 @@
     "name": "DELETE /api/incidents/:id",
     "url": "/api/incidents/:id",
     "method": "delete",
-    "x": 220,
-    "y": 680,
+    "x": 100,
+    "y": 440,
     "wires": [
       [
         "inc_delete_fn"
@@ -3130,8 +3130,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 440,
-    "y": 680,
+    "x": 320,
+    "y": 440,
     "wires": [
       [
         "inc_delete_http"
@@ -3142,8 +3142,8 @@
     "id": "inc_delete_http",
     "type": "http response",
     "z": "a0e0dd144151fadf",
-    "x": 660,
-    "y": 680,
+    "x": 540,
+    "y": 440,
     "wires": []
   },
   {
@@ -3158,8 +3158,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1640,
-    "y": 740,
+    "x": 100,
+    "y": 500,
     "wires": [
       [
         "565486ba0d7c1610",
@@ -3178,8 +3178,8 @@
     "tostatus": false,
     "complete": "false",
     "targetType": "full",
-    "x": 1870,
-    "y": 800,
+    "x": 330,
+    "y": 560,
     "wires": []
   },
   {
@@ -3189,8 +3189,8 @@
     "name": "ws broadcast",
     "server": "b3069777b3a9ce77",
     "client": "",
-    "x": 1870,
-    "y": 740,
+    "x": 330,
+    "y": 500,
     "wires": []
   },
   {
@@ -3203,8 +3203,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 750,
-    "y": 500,
+    "x": 830,
+    "y": 260,
     "wires": [
       [
         "572e391495170e68"
@@ -3219,8 +3219,8 @@
     "sqlquery": "msg.topic",
     "sql": "SELECT * FROM sensor ORDER BY id DESC LIMIT 100",
     "name": "read sensor",
-    "x": 1160,
-    "y": 500,
+    "x": 1240,
+    "y": 260,
     "wires": [
       [
         "c57a70e6709a0f4a"
@@ -3239,8 +3239,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1340,
-    "y": 500,
+    "x": 1420,
+    "y": 260,
     "wires": [
       [
         "8cf4654c1654687f"
@@ -3254,8 +3254,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1530,
-    "y": 500,
+    "x": 1610,
+    "y": 260,
     "wires": []
   },
   {
@@ -3268,8 +3268,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 780,
-    "y": 380,
+    "x": 1200,
+    "y": 200,
     "wires": [
       [
         "inc_update_fn"
@@ -3293,8 +3293,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1020,
-    "y": 380,
+    "x": 1440,
+    "y": 200,
     "wires": [
       [
         "inc_update_http"
@@ -3308,8 +3308,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1240,
-    "y": 380,
+    "x": 1660,
+    "y": 200,
     "wires": []
   },
   {
@@ -3329,8 +3329,8 @@
     "topic": "",
     "payload": "",
     "payloadType": "date",
-    "x": 860,
-    "y": 640,
+    "x": 900,
+    "y": 380,
     "wires": [
       [
         "aggregate_hourly"
@@ -3354,8 +3354,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1110,
-    "y": 640,
+    "x": 1150,
+    "y": 380,
     "wires": [
       []
     ]
@@ -3370,8 +3370,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 840,
-    "y": 540,
+    "x": 100,
+    "y": 380,
     "wires": [
       [
         "get_aqi_cache"
@@ -3395,8 +3395,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1090,
-    "y": 540,
+    "x": 350,
+    "y": 380,
     "wires": [
       [
         "api_aqi_resp"
@@ -3410,8 +3410,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1340,
-    "y": 540,
+    "x": 600,
+    "y": 380,
     "wires": []
   },
   {
@@ -3431,8 +3431,8 @@
     "topic": "",
     "payload": "",
     "payloadType": "date",
-    "x": 1220,
-    "y": 1100,
+    "x": 900,
+    "y": 680,
     "wires": [
       [
         "sec_init_fn"
@@ -3451,8 +3451,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1460,
-    "y": 1100,
+    "x": 1140,
+    "y": 680,
     "wires": [
       []
     ]
@@ -3466,8 +3466,8 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1220,
-    "y": 180,
+    "x": 870,
+    "y": 80,
     "wires": [
       [
         "sec_list_fn"
@@ -3491,8 +3491,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1460,
-    "y": 180,
+    "x": 1110,
+    "y": 80,
     "wires": [
       [
         "sec_list_resp"
@@ -3506,8 +3506,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1720,
-    "y": 180,
+    "x": 1370,
+    "y": 80,
     "wires": []
   },
   {
@@ -3519,8 +3519,8 @@
     "method": "post",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1230,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "sec_add_fn"
@@ -3544,8 +3544,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1470,
-    "y": 280,
+    "x": 340,
+    "y": 200,
     "wires": [
       [
         "sec_add_resp"
@@ -3559,8 +3559,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1730,
-    "y": 280,
+    "x": 600,
+    "y": 200,
     "wires": []
   },
   {
@@ -3572,8 +3572,8 @@
     "method": "put",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1240,
-    "y": 380,
+    "x": 870,
+    "y": 200,
     "wires": [
       [
         "sec_toggle_fn"
@@ -3597,8 +3597,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1480,
-    "y": 380,
+    "x": 1110,
+    "y": 200,
     "wires": [
       [
         "sec_toggle_resp"
@@ -3612,8 +3612,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1740,
-    "y": 380,
+    "x": 1370,
+    "y": 200,
     "wires": []
   },
   {
@@ -3625,8 +3625,8 @@
     "method": "delete",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1250,
-    "y": 480,
+    "x": 100,
+    "y": 320,
     "wires": [
       [
         "sec_del_fn"
@@ -3650,8 +3650,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1500,
-    "y": 480,
+    "x": 350,
+    "y": 320,
     "wires": [
       [
         "sec_del_resp"
@@ -3665,8 +3665,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1760,
-    "y": 480,
+    "x": 610,
+    "y": 320,
     "wires": []
   },
   {
@@ -3678,8 +3678,8 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1220,
-    "y": 580,
+    "x": 870,
+    "y": 320,
     "wires": [
       [
         "sec_sessions_fn"
@@ -3703,8 +3703,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1460,
-    "y": 580,
+    "x": 1110,
+    "y": 320,
     "wires": [
       [
         "sec_sessions_resp"
@@ -3718,8 +3718,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1720,
-    "y": 580,
+    "x": 1370,
+    "y": 320,
     "wires": []
   },
   {
@@ -3731,8 +3731,8 @@
     "method": "post",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1210,
-    "y": 680,
+    "x": 100,
+    "y": 440,
     "wires": [
       [
         "sec_revoke_fn"
@@ -3756,8 +3756,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1450,
-    "y": 680,
+    "x": 340,
+    "y": 440,
     "wires": [
       [
         "sec_revoke_resp"
@@ -3771,8 +3771,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1710,
-    "y": 680,
+    "x": 600,
+    "y": 440,
     "wires": []
   },
   {
@@ -3792,7 +3792,7 @@
     "topic": "",
     "payload": "",
     "payloadType": "date",
-    "x": 420,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -3817,7 +3817,7 @@
         "module": "speakeasy"
       }
     ],
-    "x": 670,
+    "x": 350,
     "y": 80,
     "wires": [
       []
@@ -3832,7 +3832,7 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 420,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -3857,7 +3857,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 670,
+    "x": 350,
     "y": 80,
     "wires": [
       [
@@ -3872,7 +3872,7 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 930,
+    "x": 610,
     "y": 80,
     "wires": []
   },
@@ -3885,8 +3885,8 @@
     "method": "post",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1210,
-    "y": 280,
+    "x": 100,
+    "y": 200,
     "wires": [
       [
         "bulk_del_fn"
@@ -3910,8 +3910,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1450,
-    "y": 280,
+    "x": 340,
+    "y": 200,
     "wires": [
       [
         "bulk_del_resp"
@@ -3925,8 +3925,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1720,
-    "y": 280,
+    "x": 610,
+    "y": 200,
     "wires": []
   },
   {
@@ -3938,8 +3938,8 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 560,
-    "y": 180,
+    "x": 900,
+    "y": 80,
     "wires": [
       [
         "c46fb21e9ad3df30"
@@ -3963,8 +3963,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 830,
-    "y": 180,
+    "x": 1170,
+    "y": 80,
     "wires": [
       [
         "1544cf3a9de54fc4"
@@ -3978,8 +3978,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1100,
-    "y": 180,
+    "x": 1440,
+    "y": 80,
     "wires": []
   },
   {
@@ -3999,8 +3999,8 @@
     "topic": "",
     "payload": "",
     "payloadType": "date",
-    "x": 210,
-    "y": 900,
+    "x": 900,
+    "y": 500,
     "wires": [
       [
         "f49becd37c3896d3"
@@ -4019,8 +4019,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 460,
-    "y": 900,
+    "x": 1150,
+    "y": 500,
     "wires": [
       [
         "d066a3bcdebae0a1"
@@ -4038,8 +4038,8 @@
     "tostatus": true,
     "complete": "payload",
     "targetType": "msg",
-    "x": 690,
-    "y": 900,
+    "x": 1380,
+    "y": 500,
     "wires": []
   },
   {
@@ -4055,8 +4055,8 @@
     "rap": true,
     "rh": 0,
     "inputs": 0,
-    "x": 1170,
-    "y": 220,
+    "x": 670,
+    "y": 120,
     "wires": [
       [
         "29564d81c8780e79",
@@ -4077,8 +4077,8 @@
     "rap": true,
     "rh": 0,
     "inputs": 0,
-    "x": 1180,
-    "y": 320,
+    "x": 100,
+    "y": 240,
     "wires": [
       [
         "4cf678805b9d3075",
@@ -4103,8 +4103,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1480,
-    "y": 220,
+    "x": 980,
+    "y": 120,
     "wires": [
       [
         "ce9a7c1c7008a944"
@@ -4118,8 +4118,8 @@
     "mydb": "b43b308a348aa46b",
     "sql": "INSERT INTO errors (message, mqtt_topic) VALUES (?, ?);",
     "name": "INSERT errors",
-    "x": 1490,
-    "y": 320,
+    "x": 410,
+    "y": 240,
     "wires": [
       []
     ]
@@ -4136,8 +4136,8 @@
     "complete": "false",
     "statusVal": "",
     "statusType": "auto",
-    "x": 1270,
-    "y": 380,
+    "x": 190,
+    "y": 300,
     "wires": []
   },
   {
@@ -4152,8 +4152,8 @@
     "complete": "false",
     "statusVal": "",
     "statusType": "auto",
-    "x": 1270,
-    "y": 180,
+    "x": 770,
+    "y": 80,
     "wires": []
   },
   {
@@ -4164,8 +4164,8 @@
     "sqlquery": "msg.topic",
     "sql": "",
     "name": "",
-    "x": 1750,
-    "y": 220,
+    "x": 1250,
+    "y": 120,
     "wires": [
       []
     ]
@@ -4187,7 +4187,7 @@
     "topic": "",
     "payload": "",
     "payloadType": "date",
-    "x": 1500,
+    "x": 100,
     "y": 80,
     "wires": [
       [
@@ -4212,7 +4212,7 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 1800,
+    "x": 400,
     "y": 80,
     "wires": []
   },
@@ -4225,8 +4225,8 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1360,
-    "y": 840,
+    "x": 830,
+    "y": 440,
     "wires": [
       [
         "d1c118692d4d5162"
@@ -4245,8 +4245,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1580,
-    "y": 840,
+    "x": 1050,
+    "y": 440,
     "wires": [
       [
         "5b9e9bf60282bdb0"
@@ -4260,8 +4260,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1810,
-    "y": 840,
+    "x": 1280,
+    "y": 440,
     "wires": []
   },
   {
@@ -4273,8 +4273,8 @@
     "method": "get",
     "upload": false,
     "swaggerDoc": "",
-    "x": 1360,
-    "y": 940,
+    "x": 100,
+    "y": 700,
     "wires": [
       [
         "0ac34157f96a8081"
@@ -4293,8 +4293,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 1590,
-    "y": 940,
+    "x": 330,
+    "y": 700,
     "wires": [
       [
         "dd6005bcb98f5131"
@@ -4308,8 +4308,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 1810,
-    "y": 940,
+    "x": 550,
+    "y": 700,
     "wires": []
   },
   {
@@ -4324,8 +4324,8 @@
     "initialize": "",
     "finalize": "",
     "libs": [],
-    "x": 960,
-    "y": 500,
+    "x": 1040,
+    "y": 260,
     "wires": [
       [
         "113dac75828a991c"
@@ -4342,8 +4342,8 @@
     "upload": false,
     "skipBodyParsing": false,
     "swaggerDoc": "",
-    "x": 210,
-    "y": 1040,
+    "x": 830,
+    "y": 700,
     "wires": [
       [
         "796102fa0dca59ec"
@@ -4367,8 +4367,8 @@
         "module": "better-sqlite3"
       }
     ],
-    "x": 420,
-    "y": 1040,
+    "x": 1040,
+    "y": 700,
     "wires": [
       [
         "590e9b3541f51547"
@@ -4382,8 +4382,8 @@
     "name": "",
     "statusCode": "",
     "headers": {},
-    "x": 650,
-    "y": 1040,
+    "x": 1270,
+    "y": 700,
     "wires": []
   },
   {
