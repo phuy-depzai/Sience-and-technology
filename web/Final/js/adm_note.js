@@ -19,7 +19,7 @@ async function loadNotes() {
         let url = API + '/api/notes?';
         if (author) url += 'author=' + encodeURIComponent(author) + '&';
         if (tag) url += 'tag=' + encodeURIComponent(tag);
-        const r = await authFetch(url, { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(url);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         notesData = await r.json();
         notesFiltered = notesData;
@@ -108,7 +108,7 @@ async function submitNote() {
         if (tag === 'fatal') body.pinned = 1;
         const r = await authFetch(url, {
             method,
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -123,7 +123,7 @@ async function deleteNote(id) {
     if (!(await customConfirm('Xóa ghi chú #' + id + '?'))) return;
     try {
         const noteTitle = notesData.find(note => note.id === id)?.title || '';
-        const r = await authFetch(API + '/api/notes/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/notes/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const logged = await logAction('note_deleted', 'note#' + id, noteTitle, 'warn');
         await loadNotes();
@@ -135,7 +135,7 @@ async function togglePinNote(id, pinned) {
     try {
         const r = await authFetch(API + '/api/notes/' + id, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pinned: pinned })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -189,7 +189,7 @@ async function submitNoteComment(noteId) {
     try {
         const r = await authFetch(API + '/api/notes/' + noteId + '/comments', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -201,7 +201,7 @@ async function submitNoteComment(noteId) {
 async function delNoteComment(id, noteId) {
     if (!(await customConfirm('Xóa comment này?'))) return;
     try {
-        const r = await authFetch(API + '/api/comments/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/comments/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadNoteComments(noteId, document.getElementById('nc-wrap-' + noteId));
     } catch(e) { customNotify('Lỗi: ' + e.message, 'error'); }

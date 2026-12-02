@@ -57,7 +57,7 @@ async function addNode() {
     try {
         const r = await authFetch(API + '/api/nodes', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, name, lat: parseFloat(lat), lng: parseFloat(lng) })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -98,7 +98,7 @@ async function loadNodes() {
 async function deleteNode(id, name) {
     if (!await customConfirm(`Xóa node "${name}" (ID: ${id})?\n\nHành động này không thể hoàn tác.`)) return;
     try {
-        const r = await authFetch(API + '/api/nodes/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/nodes/' + encodeURIComponent(id), { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         loadNodes();
         loadNodesOnMap();

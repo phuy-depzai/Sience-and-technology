@@ -82,7 +82,7 @@ async function submitIncident() {
     try {
         const r = await authFetch(url, {
             method,
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 service, status,
                 started_at: fmtDT(started),
@@ -107,7 +107,7 @@ async function submitIncident() {
 async function deleteIncident(id) {
     if (!(await customConfirm('Xóa sự cố #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/incidents/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/incidents/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction(
     'incident_deleted',

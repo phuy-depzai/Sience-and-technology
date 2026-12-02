@@ -297,7 +297,7 @@ function updateThemeLabel() { const i = document.getElementById('theme-icon'), l
 
 async function loadSystemData() {
     try {
-        const r = await authFetch(API + '/api/system', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/system');
         const d = await r.json();
         const c = document.getElementById('db-count'), s = document.getElementById('last-seen'), ro = document.getElementById('role-display');
         if (c) c.textContent = d.count || '--';
@@ -351,18 +351,24 @@ async function updateAQIFromServer() {
         if (!d.aqi) {
     aqiEl.textContent = '--';
     aqiEl.style.color = '#8899a6';
-    
+
+
     if (textEl) {
         textEl.textContent = d.status === 'stale' ? 'Mất kết nối' : 'Đang thu thập';
         textEl.style.background = d.status === 'stale' ? '#f85149' : '#8899a6';
         textEl.style.color = '#fff';
     }
-    
+
+
     if (progress) { 
+
         progress.style.strokeDashoffset = 565.48; 
+
         progress.style.stroke = d.status === 'stale' ? '#f85149' : '#8899a6'; 
+
     }
-    
+
+
     if (meta) {
         if (d.status === 'stale') {
             meta.textContent = `⚠ ${d.message || 'Dữ liệu cũ'}`;
@@ -476,7 +482,8 @@ function updateCards(data, idPrefix = '', chartCtx = dashCharts, cardPrefix = nu
         });
         return;
     }
-    
+
+
     const last = data[data.length - 1];
 
     const animateNumber = (id, nv, dec = 0, scale = 1) => {
@@ -520,12 +527,14 @@ function updateCards(data, idPrefix = '', chartCtx = dashCharts, cardPrefix = nu
     applyCardIntensity(cp + 'co', last.co, 'co');
     applyCardIntensity(cp + 'voc_pct', last.voc_pct, 'voc_pct');
     applyCardIntensity(cp + 'nox_pct', last.nox_pct, 'nox_pct');
-    
+
+
     if (!idPrefix) {
         const u = document.getElementById('updated');
         if (u) u.textContent = last.ts;
     }
-    
+
+
     renderCharts(data, idPrefix, chartCtx);
     if (!idPrefix) setStatus(true);
 }
@@ -951,13 +960,15 @@ function addPointToCharts(d) {
         if (!chart || !chart.data || !chart.data.datasets[dsIndex]) return;
         const ds = chart.data.datasets[dsIndex];
         const last = ds.data[ds.data.length - 1];
-        
+
+
         // Nếu gap > 5 phút, chèn 1 điểm null để ngắt đường
         if (last && now - last.x > MAX_GAP) {
             ds.data.push({ x: last.x + MAX_GAP, y: null });
         }
         ds.data.push({ x: now, y: yVal });
-        
+
+
         if (ds.data.length > 200) ds.data.shift();
     }
 
@@ -966,21 +977,25 @@ function addPointToCharts(d) {
         pushData(dashCharts.env, 1, d.h);
         dashCharts.env.update('none'); // 'none' để update mượt, không giật
     }
-    
+
+
     if (dashCharts.pm) {
         pushData(dashCharts.pm, 0, d.pm1 || 0);
         pushData(dashCharts.pm, 1, d.pm25 || 0);
         pushData(dashCharts.pm, 2, d.pm10 || 0);
         dashCharts.pm.update('none');
     }
-    
+
+
     if (dashCharts.co && d.co !== undefined) {
         pushData(dashCharts.co, 0, d.co);
         dashCharts.co.update('none');
     }
-    
+
+
     if (!isAdmin()) return;
-    
+
+
     if (dashCharts.volt) {
         pushData(dashCharts.volt, 0, d.v);
         dashCharts.volt.update('none');
@@ -1076,7 +1091,7 @@ async function addNode() {
     try {
         const r = await authFetch(API + '/api/nodes', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id, name, lat: parseFloat(lat), lng: parseFloat(lng) })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1102,22 +1117,25 @@ async function loadNodes() {
         const nodes = await nr.json();
         const data = await dr.json();
         if (!nodes || !nodes.length) { box.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-muted);">Chưa có node nào.</div>'; return; }
-        
+
+
         const lastData = (data && data.length) ? data[data.length - 1] : null;
         const lastMs = lastData ? tsToMs(lastData.ts) : 0;
         const diffMin = lastMs ? Math.floor((Date.now() - lastMs) / 60000) : 99999;
         const status = diffMin < 15 ? 'working' : diffMin < 60 ? 'delayed' : 'offline';
-        
+
+
         // ĐÃ XÓA THẺ <div class="node-last">...</div> Ở ĐÂY
         box.innerHTML = nodes.map(n => `<div class="node-row"><div class="node-info"><div class="node-name">${escapeHTML(n.name || n.id || 'Node')}</div><div class="node-meta">${(n.lat||0).toFixed(4)}, ${(n.lng||0).toFixed(4)}</div></div><div class="node-status"><span class="status-dot ${status}"></span><span class="status-label ${status}">${status}</span></div><button class="node-delete" onclick="deleteNode('${n.id}', '${(n.name || n.id).replace(/'/g, "\\'")}')" title="Xóa node">🗑️</button></div>`).join('');
-       
+
+
     } catch(e) { box.innerHTML = '<div style="color:#f85149; padding:20px;">Lỗi load node: ' + e.message + '</div>'; }
 }
 
 async function deleteNode(id, name) {
     if (!await customConfirm(`Xóa node "${name}" (ID: ${id})?\n\nHành động này không thể hoàn tác.`)) return;
     try {
-        const r = await authFetch(API + '/api/nodes/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/nodes/' + encodeURIComponent(id), { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         loadNodes();
         loadNodesOnMap();
@@ -1145,7 +1163,7 @@ async function updateServiceStatus() {
     try {
         const r = await authFetch(API + '/api/set-status', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ service, status, note })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1163,7 +1181,7 @@ async function updateAllServices() {
         for (const svc of services) {
             await authFetch(API + '/api/set-status', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ service: svc, status, note })
             });
         }
@@ -1183,7 +1201,7 @@ async function logAction(action, target, details, severity) {
     try {
         await authFetch(API + '/api/logs', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action, target: target || '', details: details || '', severity: severity || 'info', author: 'phuyy' })
         });
     } catch(e) { console.warn('[LOG]', e); }
@@ -1267,7 +1285,7 @@ async function loadDebugData(page) {
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="20" style="text-align:center; padding:20px; color:var(--text-muted);">Đang tải...</td></tr>';
     try {
-        const r = await authFetch(API + '/api/debug/data?page=' + debugPage + '&limit=' + DEBUG_LIMIT, { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/data?page=' + debugPage + '&limit=' + DEBUG_LIMIT);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const resp = await r.json();
         if (Array.isArray(resp)) {
@@ -1358,7 +1376,7 @@ function renderDebugTable() {
 // ============================================================
 async function loadPresets() {
     try {
-        const r = await authFetch(API + '/api/debug/presets', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/presets');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         presetsList = await r.json();
         const sel = document.getElementById('dbg-preset-select');
@@ -1395,7 +1413,7 @@ async function savePreset() {
     try {
         const r = await authFetch(API + '/api/debug/presets', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: name.trim(), description: desc.trim(), values_json: JSON.stringify(vals) })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1416,7 +1434,7 @@ async function updateCurrentPreset() {
     try {
         const r = await authFetch(API + '/api/debug/presets/' + preset.id, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ values_json: JSON.stringify(vals) })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1432,7 +1450,7 @@ async function deleteCurrentPreset() {
     if (!preset) return;
     if (!(await customConfirm('Xóa preset "' + preset.name + '"?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/presets/' + preset.id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/presets/' + preset.id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('preset_deleted', 'preset:' + preset.name, '', 'warn');
         await loadPresets();
@@ -1482,7 +1500,7 @@ function filterSensorList() {
 async function cloneSensor(sensorId) {
     if (!(await customConfirm('Clone sensor #' + sensorId + ' sang Debug DB?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/clone/' + sensorId, { method: 'POST', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/clone/' + sensorId, { method: 'POST' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_cloned', 'sensor#' + sensorId, 'Clone từ sensor thật', 'info');
         closeCloneDialog();
@@ -1501,7 +1519,7 @@ async function simulatePackets(edge) {
     try {
         const r = await authFetch(API + '/api/debug/simulate', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ count, edge })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1532,7 +1550,7 @@ async function saveDebugRecord() {
     try {
         const r = await authFetch(url, {
             method,
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1560,7 +1578,7 @@ function editDebugRecord(id) {
 async function deleteDebugRecord(id) {
     if (!(await customConfirm('Xóa record #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/data/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/data/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_deleted', 'sensor_debug#' + id, 'Xóa record', 'warn');
         selectedRows.delete(id);
@@ -1571,49 +1589,57 @@ async function deleteDebugRecord(id) {
 
 async function deleteSelectedDebug() {
     if (selectedRows.size === 0) return;
-    
+
+
     const isAll = selectedRows.size >= debugTotal * 0.99;
     const ids = Array.from(selectedRows);
-    
+
+
     let confirmMsg;
     if (isAll) {
         confirmMsg = `Đã chọn TẤT CẢ ${ids.length.toLocaleString('vi-VN')} records.\n\nXóa hết và reset ID về 1?`;
     } else {
         confirmMsg = `Xóa ${ids.length.toLocaleString('vi-VN')} records đã chọn?\n\nID các records PHÍA SAU sẽ được đánh lại liên tục.`;
     }
-    
+
+
     if (!(await customConfirm(confirmMsg))) return;
-    
+
+
     try {
         let r;
         if (isAll) {
             r = await authFetch(API + '/api/debug/data', {
-                method: 'DELETE',
-                headers: { 'X-Auth-Token': getToken() }
+                method: 'DELETE'
             });
         } else {
             r = await authFetch(API + '/api/debug/bulk-delete', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ids })
             });
         }
-        
+
+
         let d = {};
         try { d = await r.json(); } catch(_) {}
-        
+
+
         if (!r.ok) {
             throw new Error(d.error || ('HTTP ' + r.status));
         }
-        
+
+
         const deleted = (typeof d.deleted === 'number') ? d.deleted : ids.length;
         const remaining = (typeof d.remaining === 'number') ? d.remaining : 0;
         const maxId = (typeof d.max_id === 'number') ? d.max_id : 0;
-        
+
+
         logAction('debug_deleted', 'bulk', 'Xóa ' + ids.length + ' records', 'warn');
         selectedRows.clear();
         await loadDebugData(1);
-        
+
+
         let msg;
         if (isAll) {
             msg = `Đã xóa hết ${deleted.toLocaleString('vi-VN')} records. ID reset về 1.`;
@@ -1631,7 +1657,7 @@ async function clearDebugData() {
     if (!(await customConfirm('XÓA TOÀN BỘ record trong Debug DB?\n\nHành động không thể hoàn tác.'))) return;
     if (!(await customConfirm('Xác nhận lần 2: XÓA HẾT?'))) return;
     try {
-        const r = await fetchWithTOTP(API + '/api/debug/data', { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await fetchWithTOTP(API + '/api/debug/data', { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_cleared', 'sensor_debug', 'Clear toàn bộ debug DB', 'warn');
         selectedRows.clear();
@@ -1643,7 +1669,7 @@ async function clearDebugData() {
 async function restoreDebugRecord(id) {
     if (!(await customConfirm('Restore record #' + id + ' về original_data?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/restore/' + id, { method: 'POST', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/restore/' + id, { method: 'POST' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_restored', 'sensor_debug#' + id, 'Restore về original_data', 'warn');
         await loadDebugData();
@@ -1686,7 +1712,7 @@ async function loadLogs() {
         const severity = document.getElementById('log-filter-severity')?.value || '';
         let url = API + '/api/logs?limit=200';
         if (action) url += '&action=' + encodeURIComponent(action);
-        const r = await authFetch(url, { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(url);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logsData = await r.json();
         if (severity) logsData = logsData.filter(l => l.severity === severity);
@@ -1751,7 +1777,7 @@ async function submitNewLog() {
     try {
         const r = await authFetch(API + '/api/logs', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ action, target, details, severity, author: 'phuyy' })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1763,7 +1789,7 @@ async function submitNewLog() {
 async function deleteLog(id) {
     if (!(await customConfirm('Xóa log #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/logs/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/logs/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadLogs();
     } catch(e) { customNotify('Xóa thất bại: ' + e.message, 'error'); }
@@ -1789,7 +1815,7 @@ async function cloneAllSensors() {
     try {
         const r = await authFetch(API + '/api/debug/clone-all', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ limit })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1819,7 +1845,7 @@ async function loadNotes() {
         let url = API + '/api/notes?';
         if (author) url += 'author=' + encodeURIComponent(author) + '&';
         if (tag) url += 'tag=' + encodeURIComponent(tag);
-        const r = await authFetch(url, { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(url);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         notesData = await r.json();
         notesFiltered = notesData;
@@ -1908,7 +1934,7 @@ async function submitNote() {
         if (tag === 'fatal') body.pinned = 1;
         const r = await authFetch(url, {
             method,
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1921,7 +1947,7 @@ async function submitNote() {
 async function deleteNote(id) {
     if (!(await customConfirm('Xóa ghi chú #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/notes/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/notes/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('note_deleted', 'note#' + id, '', 'warn');
         await loadNotes();
@@ -1932,7 +1958,7 @@ async function togglePinNote(id, pinned) {
     try {
         const r = await authFetch(API + '/api/notes/' + id, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ pinned: pinned })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1951,7 +1977,7 @@ async function loadUsers() {
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Đang tải...</td></tr>';
     try {
-        const r = await authFetch(API + '/api/users', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/users');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         usersData = await r.json();
         renderUsersTable();
@@ -2027,7 +2053,7 @@ async function submitUser() {
         try {
             const r = await fetchWithTOTP(API + '/api/users/' + editingUserId, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
             const d = await r.json();
@@ -2040,7 +2066,7 @@ async function submitUser() {
         try {
             const r = await fetchWithTOTP(API + '/api/users', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, displayname, password, role })
             });
             const d = await r.json();
@@ -2058,7 +2084,7 @@ async function toggleUserActive(id, active) {
     try {
         const r = await fetchWithTOTP(API + '/api/users/' + id, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ active: active })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -2071,10 +2097,7 @@ async function deleteUser(id, name) {
 
     try {
         const r = await fetchWithTOTP(API + '/api/users/' + id, {
-            method: 'DELETE',
-            headers: {
-                'X-Auth-Token': getToken()
-            }
+            method: 'DELETE'
         });
 
         const d = await r.json().catch(() => ({}));
@@ -2144,7 +2167,7 @@ async function submitNoteComment(noteId) {
     try {
         const r = await authFetch(API + '/api/notes/' + noteId + '/comments', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -2156,7 +2179,7 @@ async function submitNoteComment(noteId) {
 async function delNoteComment(id, noteId) {
     if (!(await customConfirm('Xóa comment này?'))) return;
     try {
-        const r = await authFetch(API + '/api/comments/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/comments/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadNoteComments(noteId, document.getElementById('nc-wrap-' + noteId));
     } catch(e) { customNotify('Lỗi: ' + e.message, 'error'); }
@@ -2253,7 +2276,7 @@ async function submitIncident() {
     try {
         const r = await authFetch(url, {
             method,
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 service, status,
                 started_at: fmtDT(started),
@@ -2272,7 +2295,7 @@ async function submitIncident() {
 async function deleteIncident(id) {
     if (!(await customConfirm('Xóa sự cố #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/incidents/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/incidents/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadIncidents();
     } catch(e) { customNotify('Lỗi: ' + e.message, 'error'); }
@@ -2282,7 +2305,7 @@ async function deleteIncident(id) {
 // STEP-UP AUTH — Yêu cầu TOTP khi backend trả 403
 // ============================================================
 async function fetchWithTOTP(url, options = {}) {
-    let response = await fetch(url, options);
+    let response = await authFetch(url, options);
 
     if (response.status === 403) {
         const data = await response.clone().json();
@@ -2296,7 +2319,7 @@ async function fetchWithTOTP(url, options = {}) {
             }
             body.otp = otp;
 
-            response = await fetch(url, { ...options, body: JSON.stringify(body) });
+            response = await authFetch(url, { ...options, body: JSON.stringify(body) });
         }
     }
 
@@ -2364,7 +2387,7 @@ async function loadTrustedIPs() {
     const tbody = document.getElementById('trusted-tbody');
     if (!tbody) return;
     try {
-        const r = await authFetch(API + '/api/trusted-ips', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/trusted-ips');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const rows = d.rows || [];
@@ -2393,7 +2416,7 @@ async function loadSessions() {
     const tbody = document.getElementById('sessions-tbody');
     if (!tbody) return;
     try {
-        const r = await authFetch(API + '/api/sessions', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/sessions');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const rows = d.rows || [];
@@ -2402,14 +2425,14 @@ async function loadSessions() {
             return;
         }
         tbody.innerHTML = rows.map(s => {
-            const isMe = s.token === getToken();
+            const isMe = !!s.is_current;
             return `<tr>
                 <td style="font-family:monospace;font-size:11px;">${s.token_preview}</td>
                 <td><strong>${s.username}</strong></td>
                 <td>${s.role}</td>
                 <td style="font-size:11px;">${s.ip || '—'}</td>
                 <td>${s.hours_left}h</td>
-                <td>${isMe ? '<span style="color:#3fb950;font-size:11px;">Session này</span>' : `<button class="action-btn del" onclick="revokeToken('${s.token}')">🚫</button>`}</td>
+                <td>${isMe ? '<span style="color:#3fb950;font-size:11px;">Session này</span>' : `<button class="action-btn del" onclick="revokeToken('${s.id}')">🚫</button>`}</td>
             </tr>`;
         }).join('');
     } catch(e) {
@@ -2421,7 +2444,7 @@ async function loadSensitiveActions() {
     const tbody = document.getElementById('sensitive-tbody');
     if (!tbody) return;
     try {
-        const r = await authFetch(API + '/api/sensitive-actions?limit=50', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/sensitive-actions?limit=50');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const rows = d.rows || [];
@@ -2451,7 +2474,7 @@ async function addTrustedIP() {
     try {
         const r = await fetchWithTOTP(API + '/api/trusted-ips', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ip, name, session_days: days })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -2465,7 +2488,7 @@ async function toggleTrustedIP(ip, active) {
     try {
         const r = await fetchWithTOTP(API + '/api/trusted-ips/' + encodeURIComponent(ip), {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ active })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -2477,8 +2500,7 @@ async function deleteTrustedIP(ip) {
     if (!(await customConfirm('Xóa IP ' + ip + ' và REVOKE tất cả session từ IP này?'))) return;
     try {
         const r = await fetchWithTOTP(API + '/api/trusted-ips/' + encodeURIComponent(ip), {
-            method: 'DELETE',
-            headers: { 'X-Auth-Token': getToken() }
+            method: 'DELETE'
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
@@ -2487,13 +2509,13 @@ async function deleteTrustedIP(ip) {
     } catch(e) { if (e.message !== 'Đã hủy') customNotify('Lỗi: ' + e.message, 'error'); }
 }
 
-async function revokeToken(token) {
+async function revokeToken(sessionId) {
     if (!(await customConfirm('Revoke session này?'))) return;
     try {
         const r = await authFetch(API + '/api/revoke', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
-            body: JSON.stringify({ by: 'token', value: token })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ by: 'id', value: sessionId })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadSessions();
@@ -2506,13 +2528,12 @@ async function revokeAllSessions() {
     try {
         const r = await authFetch(API + '/api/revoke', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ by: 'all' })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         customNotify('Đã revoke ' + d.revoked + ' sessions. Bạn sẽ được chuyển về trang chủ.', 'success');
-        localStorage.removeItem('admin_token');
         localStorage.removeItem('admin_user');
         localStorage.removeItem('admin_role');
         localStorage.removeItem('admin_tab');
@@ -2741,9 +2762,7 @@ async function loadDBTable() {
         });
 
         const r = await authFetch(
-            API + '/api/db/' + encodeURIComponent(dbState.table) + '?' + params.toString(),
-            { headers: { 'X-Auth-Token': getToken() } }
-        );
+            API + '/api/db/' + encodeURIComponent(dbState.table) + '?' + params.toString());
 
         if (!r.ok) {
             const txt = await r.text();

@@ -550,7 +550,7 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
 }
 async function loadSystemData() {
     try {
-        const r = await authFetch(API + '/api/system', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/system');
         const d = await r.json();
         const c = document.getElementById('db-count'), s = document.getElementById('last-seen'), ro = document.getElementById('role-display');
         if (c) c.textContent = d.count || '--';

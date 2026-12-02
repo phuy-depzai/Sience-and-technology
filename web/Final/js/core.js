@@ -277,7 +277,7 @@ function tsToMs(ts) {
 // STEP-UP AUTH — Yêu cầu TOTP khi backend trả 403
 // ============================================================
 async function fetchWithTOTP(url, options = {}) {
-    let response = await fetch(url, options);
+    let response = await authFetch(url, options);
 
     if (response.status === 403) {
         const data = await response.clone().json();
@@ -291,7 +291,7 @@ async function fetchWithTOTP(url, options = {}) {
             }
             body.otp = otp;
 
-            response = await fetch(url, { ...options, body: JSON.stringify(body) });
+            response = await authFetch(url, { ...options, body: JSON.stringify(body) });
         }
     }
 

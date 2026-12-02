@@ -9,7 +9,7 @@ async function loadUsers() {
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; padding:20px; color:var(--text-muted);">Đang tải...</td></tr>';
     try {
-        const r = await authFetch(API + '/api/users', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/users');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         usersData = await r.json();
         renderUsersTable();
@@ -85,7 +85,7 @@ async function submitUser() {
         try {
             const r = await fetchWithTOTP(API + '/api/users/' + editingUserId, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body)
             });
             const d = await r.json();
@@ -98,7 +98,7 @@ async function submitUser() {
         try {
             const r = await fetchWithTOTP(API + '/api/users', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, displayname, password, role })
             });
             const d = await r.json();
@@ -116,7 +116,7 @@ async function toggleUserActive(id, active) {
     try {
         const r = await fetchWithTOTP(API + '/api/users/' + id, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ active: active })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -129,10 +129,7 @@ async function deleteUser(id, name) {
 
     try {
         const r = await fetchWithTOTP(API + '/api/users/' + id, {
-            method: 'DELETE',
-            headers: {
-                'X-Auth-Token': getToken()
-            }
+            method: 'DELETE'
         });
 
         const d = await r.json().catch(() => ({}));

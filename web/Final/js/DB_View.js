@@ -35,9 +35,7 @@ async function loadDBTable() {
         });
 
         const r = await authFetch(
-            API + '/api/db/' + encodeURIComponent(dbState.table) + '?' + params.toString(),
-            { headers: { 'X-Auth-Token': getToken() } }
-        );
+            API + '/api/db/' + encodeURIComponent(dbState.table) + '?' + params.toString());
 
         if (!r.ok) {
             const txt = await r.text();

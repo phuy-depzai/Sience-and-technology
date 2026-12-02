@@ -162,6 +162,7 @@ async function openQRSetup(user, pass) {
     try {
         const r = await fetch(API_AUTH + '/api/totp/qr', {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user: user, pass: pass })
         });
@@ -203,13 +204,13 @@ async function verifyQRCode() {
     try {
         const r = await fetch(API_AUTH + '/api/totp/verify', {
             method: 'POST',
+            credentials: 'include',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ user: _qrUser, pass: _qrPass, otp: otp })
         });
         const d = await r.json();
 
-        if (d.ok && d.token) {
-            localStorage.setItem('auth_token', d.token);
+        if (d.ok) {
             localStorage.setItem('admin_user', d.user || _qrUser);
             if (typeof currentRole !== 'undefined') currentRole = d.role || 'head_admin';
             closeQRModal();

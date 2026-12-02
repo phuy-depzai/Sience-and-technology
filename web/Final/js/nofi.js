@@ -278,7 +278,7 @@
     window.checkNewNotifications = async function checkNewNotifications() {
         if (typeof isAdmin !== 'function' || !isAdmin()) return;
         try {
-            const response = await authFetch(API + '/api/logs?limit=10', { headers: { 'X-Auth-Token': getToken() } });
+            const response = await authFetch(API + '/api/logs?limit=10');
             if (!response.ok) return;
             const logs = await response.json();
             if (!Array.isArray(logs)) return;

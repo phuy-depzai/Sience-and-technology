@@ -20,18 +20,8 @@ function setDevMode(enabled) {
     return true;
 }
 
-function getToken() {
-    return localStorage.getItem('auth_token') || '';
-}
-
 function authFetch(url, options = {}) {
-    const token = getToken();
     const headers = new Headers(options.headers || {});
-
-    if (!headers.has('X-Auth-Token') && token) {
-        headers.set('X-Auth-Token', token);
-    }
-
     const isForm = options.body instanceof FormData
                 || options.body instanceof Blob
                 || options.body instanceof URLSearchParams;
@@ -39,14 +29,13 @@ function authFetch(url, options = {}) {
         headers.set('Content-Type', 'application/json');
     }
 
-    return fetch(url, { ...options, headers, credentials: 'same-origin' })
+    return fetch(url, { ...options, headers, credentials: 'include' })
         .then(res => {
-            if (res.status === 401) {
-                console.warn('[authFetch] 401 →', url, '| token?', !!token);
-            }
+            if (res.status === 401) console.warn('[authFetch] 401 →', url);
             return res;
         });
 }
+
 async function checkAuth() {
     try {
         if (isDevMode()) {
@@ -55,9 +44,7 @@ async function checkAuth() {
             return currentRole;
         }
 
-        const r = await fetch(API_AUTH + '/api/check', {
-            headers: { 'X-Auth-Token': getToken() }
-        });
+        const r = await authFetch(API_AUTH + '/api/check');
 
         const data = await r.json();
         currentRole = data.role || 'guest';
@@ -80,7 +67,6 @@ function isHeadAdmin() {
 async function login(user, pass, otp) {
     try {
         if (isDevMode()) {
-            localStorage.setItem('auth_token', 'dev_token');
             localStorage.setItem('admin_user', user || 'dev');
             localStorage.setItem('admin_displayname', user || 'dev');
             localStorage.setItem('admin_role', 'admin');
@@ -90,7 +76,6 @@ async function login(user, pass, otp) {
                 ok: true,
                 data: {
                     ok: true,
-                    token: 'dev_token',
                     user: user || 'dev',
                     displayname: user || 'dev',
                     role: 'admin'
@@ -104,13 +89,13 @@ async function login(user, pass, otp) {
         const r = await fetch(API_AUTH + '/api/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(body)
+            body: JSON.stringify(body),
+            credentials: 'include'
         });
 
         const data = await r.json();
 
-        if (data.ok && data.token) {
-            localStorage.setItem('auth_token', data.token);
+        if (data.ok) {
             localStorage.setItem('admin_user', data.user || user);
             localStorage.setItem('admin_displayname', data.displayname || data.user);
             currentRole = data.role || 'admin';
@@ -125,20 +110,17 @@ async function login(user, pass, otp) {
 }
 
 async function logout() {
-    const token = localStorage.getItem('auth_token');
-
     try {
-        if (token && !isDevMode()) {
+        if (!isDevMode()) {
             await fetch(API_AUTH + '/api/logout', {
                 method: 'POST',
-                headers: { 'X-Auth-Token': token }
+                credentials: 'include'
             });
         }
     } catch (e) {
         console.error('Lỗi gọi API logout:', e);
     }
 
-    localStorage.removeItem('auth_token');
     localStorage.removeItem('admin_user');
     localStorage.removeItem('admin_displayname');
     localStorage.removeItem('admin_role');

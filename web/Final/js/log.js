@@ -4,7 +4,7 @@ async function logAction(action, target, details, severity) {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
-                // Đã xóa X-Auth-Token ở đây vì authFetch tự gắn
+                // Cookie được gửi tự động bởi authFetch.
             },
             body: JSON.stringify({
                 action,
@@ -106,7 +106,7 @@ async function submitNewLog() {
     const severity = document.getElementById('log-form-severity').value;
     try {
         
-        // Đã xóa X-Auth-Token và author vì authFetch + Backend đã lo
+        // Cookie được gửi tự động bởi authFetch.
         const r = await authFetch(API + '/api/logs', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -121,7 +121,7 @@ async function submitNewLog() {
 async function deleteLog(id) {
     if (!(await customConfirm('Xóa log #' + id + '?'))) return;
     try {
-        // Đã xóa X-Auth-Token thừa
+        // Cookie được gửi tự động bởi authFetch.
         const r = await authFetch(API + '/api/logs/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadLogs();

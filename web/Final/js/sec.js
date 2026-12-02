@@ -9,7 +9,7 @@ async function loadTrustedIPs() {
     const tbody = document.getElementById('trusted-tbody');
     if (!tbody) return;
     try {
-        const r = await authFetch(API + '/api/trusted-ips', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/trusted-ips');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const rows = d.rows || [];
@@ -38,7 +38,7 @@ async function loadSessions() {
     const tbody = document.getElementById('sessions-tbody');
     if (!tbody) return;
     try {
-        const r = await authFetch(API + '/api/sessions', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/sessions');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const rows = d.rows || [];
@@ -47,14 +47,14 @@ async function loadSessions() {
             return;
         }
         tbody.innerHTML = rows.map(s => {
-            const isMe = s.token === getToken();
+            const isMe = !!s.is_current;
             return `<tr>
                 <td style="font-family:monospace;font-size:11px;">${s.token_preview}</td>
                 <td><strong>${s.username}</strong></td>
                 <td>${s.role}</td>
                 <td style="font-size:11px;">${s.ip || '—'}</td>
                 <td>${s.hours_left}h</td>
-                <td>${isMe ? '<span style="color:#3fb950;font-size:11px;">Session này</span>' : `<button class="action-btn del" onclick="revokeToken('${s.token}')">🚫</button>`}</td>
+                <td>${isMe ? '<span style="color:#3fb950;font-size:11px;">Session này</span>' : `<button class="action-btn del" onclick="revokeToken('${s.id}')">🚫</button>`}</td>
             </tr>`;
         }).join('');
     } catch(e) {
@@ -66,7 +66,7 @@ async function loadSensitiveActions() {
     const tbody = document.getElementById('sensitive-tbody');
     if (!tbody) return;
     try {
-        const r = await authFetch(API + '/api/sensitive-actions?limit=50', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/sensitive-actions?limit=50');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
         const rows = d.rows || [];
@@ -96,7 +96,7 @@ async function addTrustedIP() {
     try {
         const r = await fetchWithTOTP(API + '/api/trusted-ips', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ip, name, session_days: days })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -110,7 +110,7 @@ async function toggleTrustedIP(ip, active) {
     try {
         const r = await fetchWithTOTP(API + '/api/trusted-ips/' + encodeURIComponent(ip), {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ active })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -122,8 +122,7 @@ async function deleteTrustedIP(ip) {
     if (!(await customConfirm('Xóa IP ' + ip + ' và REVOKE tất cả session từ IP này?'))) return;
     try {
         const r = await fetchWithTOTP(API + '/api/trusted-ips/' + encodeURIComponent(ip), {
-            method: 'DELETE',
-            headers: { 'X-Auth-Token': getToken() }
+            method: 'DELETE'
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const d = await r.json();
@@ -132,16 +131,15 @@ async function deleteTrustedIP(ip) {
     } catch(e) { if (e.message !== 'Đã hủy') customNotify('Lỗi: ' + e.message, 'error'); }
 }
 
-async function revokeToken(token) {
+async function revokeToken(sessionId) {
     if (!(await customConfirm('Revoke session này?'))) return;
     try {
         const r = await fetchWithTOTP(API + '/api/revoke', {
     method: 'POST',
     headers: { 
-        'Content-Type': 'application/json',
-        'X-Auth-Token': getToken()
+        'Content-Type': 'application/json'
     },
-    body: JSON.stringify({ by: 'token', value: token })
+    body: JSON.stringify({ by: 'id', value: sessionId })
 });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         await loadSessions();
@@ -156,8 +154,7 @@ async function revokeAllSessions() {
         const r = await fetchWithTOTP(API + '/api/revoke', {
             method: 'POST',
             headers: { 
-                'Content-Type': 'application/json',
-                'X-Auth-Token': getToken()
+                'Content-Type': 'application/json'
             },
             body: JSON.stringify({ by: 'all' })
         });
@@ -168,7 +165,6 @@ async function revokeAllSessions() {
 
         customNotify('Đã revoke ' + d.revoked + ' sessions. Bạn sẽ được chuyển về trang chủ.', 'success');
 
-        localStorage.removeItem('admin_token');
         localStorage.removeItem('admin_user');
         localStorage.removeItem('admin_role');
         localStorage.removeItem('admin_tab');

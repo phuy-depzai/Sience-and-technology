@@ -73,7 +73,7 @@ async function loadDebugData(page) {
     if (!tbody) return;
     tbody.innerHTML = '<tr><td colspan="20" style="text-align:center; padding:20px; color:var(--text-muted);">Đang tải...</td></tr>';
     try {
-        const r = await authFetch(API + '/api/debug/data?page=' + debugPage + '&limit=' + DEBUG_LIMIT, { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/data?page=' + debugPage + '&limit=' + DEBUG_LIMIT);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const resp = await r.json();
         if (Array.isArray(resp)) {
@@ -164,7 +164,7 @@ function renderDebugTable() {
 // ============================================================
 async function loadPresets() {
     try {
-        const r = await authFetch(API + '/api/debug/presets', { headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/presets');
         if (!r.ok) throw new Error('HTTP ' + r.status);
         presetsList = await r.json();
         const sel = document.getElementById('dbg-preset-select');
@@ -201,7 +201,7 @@ async function savePreset() {
     try {
         const r = await authFetch(API + '/api/debug/presets', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name: name.trim(), description: desc.trim(), values_json: JSON.stringify(vals) })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -222,7 +222,7 @@ async function updateCurrentPreset() {
     try {
         const r = await authFetch(API + '/api/debug/presets/' + preset.id, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ values_json: JSON.stringify(vals) })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -238,7 +238,7 @@ async function deleteCurrentPreset() {
     if (!preset) return;
     if (!(await customConfirm('Xóa preset "' + preset.name + '"?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/presets/' + preset.id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/presets/' + preset.id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('preset_deleted', 'preset:' + preset.name, '', 'warn');
         await loadPresets();
@@ -288,7 +288,7 @@ function filterSensorList() {
 async function cloneSensor(sensorId) {
     if (!(await customConfirm('Clone sensor #' + sensorId + ' sang Debug DB?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/clone/' + sensorId, { method: 'POST', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/clone/' + sensorId, { method: 'POST' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_cloned', 'sensor#' + sensorId, 'Clone từ sensor thật', 'info');
         closeCloneDialog();
@@ -307,7 +307,7 @@ async function simulatePackets(edge) {
     try {
         const r = await authFetch(API + '/api/debug/simulate', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ count, edge })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -338,7 +338,7 @@ async function saveDebugRecord() {
     try {
         const r = await authFetch(url, {
             method,
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -366,7 +366,7 @@ function editDebugRecord(id) {
 async function deleteDebugRecord(id) {
     if (!(await customConfirm('Xóa record #' + id + '?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/data/' + id, { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/data/' + id, { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_deleted', 'sensor_debug#' + id, 'Xóa record', 'warn');
         selectedRows.delete(id);
@@ -394,13 +394,12 @@ async function deleteSelectedDebug() {
         let r;
         if (isAll) {
             r = await authFetch(API + '/api/debug/data', {
-                method: 'DELETE',
-                headers: { 'X-Auth-Token': getToken() }
+                method: 'DELETE'
             });
         } else {
             r = await authFetch(API + '/api/debug/bulk-delete', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ids })
             });
         }
@@ -437,7 +436,7 @@ async function clearDebugData() {
     if (!(await customConfirm('XÓA TOÀN BỘ record trong Debug DB?\n\nHành động không thể hoàn tác.'))) return;
     if (!(await customConfirm('Xác nhận lần 2: XÓA HẾT?'))) return;
     try {
-        const r = await fetchWithTOTP(API + '/api/debug/data', { method: 'DELETE', headers: { 'X-Auth-Token': getToken() } });
+        const r = await fetchWithTOTP(API + '/api/debug/data', { method: 'DELETE' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_cleared', 'sensor_debug', 'Clear toàn bộ debug DB', 'warn');
         selectedRows.clear();
@@ -449,7 +448,7 @@ async function clearDebugData() {
 async function restoreDebugRecord(id) {
     if (!(await customConfirm('Restore record #' + id + ' về original_data?'))) return;
     try {
-        const r = await authFetch(API + '/api/debug/restore/' + id, { method: 'POST', headers: { 'X-Auth-Token': getToken() } });
+        const r = await authFetch(API + '/api/debug/restore/' + id, { method: 'POST' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         logAction('debug_restored', 'sensor_debug#' + id, 'Restore về original_data', 'warn');
         await loadDebugData();
@@ -496,7 +495,7 @@ async function cloneAllSensors() {
     try {
         const r = await authFetch(API + '/api/debug/clone-all', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ limit })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);

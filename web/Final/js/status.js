@@ -29,7 +29,7 @@ async function updateServiceStatus() {
     try {
         const r = await authFetch(API + '/api/set-status', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ service, status, note })
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -47,7 +47,7 @@ async function updateAllServices() {
         for (const svc of services) {
             await authFetch(API + '/api/set-status', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'X-Auth-Token': getToken() },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ service: svc, status, note })
             });
         }
