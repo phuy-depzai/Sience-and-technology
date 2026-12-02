@@ -41,6 +41,8 @@
             item.el.setAttribute('aria-hidden', !expanded && depth > 0 ? 'true' : 'false');
             const close = item.el.querySelector('.u435-x');
             if (close) close.tabIndex = !expanded && depth > 0 ? -1 : 0;
+            const link = item.el.querySelector('.u435-open-log');
+            if (link) link.tabIndex = !expanded && depth > 0 ? -1 : 0;
             if (depth < maxVisible) {
                 offsetY += (item.el.offsetHeight || 64) + 10;
             }
@@ -101,17 +103,22 @@
 
     function attachSwipe(item) {
         const el = item.el;
-        let active = false, startX = 0, dx = 0, samples = [];
+        let active = false, dragging = false, suppressClick = false, startX = 0, dx = 0, samples = [];
         el.addEventListener('pointerdown', event => {
             if (event.button !== 0 || event.target.closest('button') || item.gone) return;
-            active = true; startX = event.clientX; dx = 0; samples = [[event.clientX, event.timeStamp]];
-            el.classList.add('is-drag');
-            try { el.setPointerCapture(event.pointerId); } catch (_) { /* pointer capture may be unavailable */ }
+            active = true; dragging = false; startX = event.clientX; dx = 0; samples = [[event.clientX, event.timeStamp]];
         });
         el.addEventListener('pointermove', event => {
             if (!active) return;
             const factor = host.getBoundingClientRect().width / (host.offsetWidth || 1);
             dx = (event.clientX - startX) / (factor || 1);
+            if (!dragging && Math.abs(dx) > 8) {
+                dragging = true;
+                suppressClick = true;
+                el.classList.add('is-drag');
+                try { el.setPointerCapture(event.pointerId); } catch (_) { /* pointer capture may be unavailable */ }
+            }
+            if (!dragging) return;
             samples.push([event.clientX, event.timeStamp]);
             if (samples.length > 5) samples.shift();
             el.style.setProperty('--x', dx.toFixed(1) + 'px');
@@ -120,16 +127,31 @@
         const finish = () => {
             if (!active) return;
             active = false;
+            if (!dragging) return;
             const first = samples[0], last = samples[samples.length - 1];
             const speed = first && last && last[1] > first[1] ? (last[0] - first[0]) / (last[1] - first[1]) : 0;
             el.style.opacity = '';
             el.classList.remove('is-drag');
+            setTimeout(() => { suppressClick = false; }, 0);
             if (Math.abs(dx) > 80 || Math.abs(speed) > .6) { dismiss(item); return; }
             el.style.setProperty('--x', '0px');
             setTimeout(() => el.style.removeProperty('--x'), 650);
         };
+        el.addEventListener('click', event => {
+            if (!suppressClick) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            suppressClick = false;
+        }, true);
         el.addEventListener('pointerup', finish);
         el.addEventListener('pointercancel', finish);
+    }
+
+    function getAdminLogHref() {
+        if (/(^|\/)admin(?:\.html)?\/?$/i.test(location.pathname)) {
+            return location.pathname.replace(/\/$/, '') + '#log';
+        }
+        return '/admin#log';
     }
 
     function show(options) {
@@ -138,6 +160,16 @@
         const el = document.createElement('article');
         el.className = 'u435-t u435-' + type;
         el.setAttribute('role', type === 'error' || type === 'warn' ? 'alert' : 'status');
+
+        let logLink = null;
+        if (options.href) {
+            const link = document.createElement('a');
+            link.className = 'u435-open-log';
+            link.href = options.href;
+            link.setAttribute('aria-label', `${options.title || typeData.title}. ${options.message || ''} Mở trang log.`);
+            el.appendChild(link);
+            logLink = link;
+        }
 
         const icon = document.createElement('span');
         icon.className = 'u435-ic';
@@ -150,7 +182,16 @@
         title.textContent = options.title || typeData.title;
         const message = document.createElement('span');
         message.className = 'u435-msg';
-        message.textContent = options.message || '';
+        const messageText = document.createElement('span');
+        messageText.className = 'u435-msg-text';
+        messageText.textContent = options.message || '';
+        message.appendChild(messageText);
+        if (options.hiddenCount > 0) {
+            const hidden = document.createElement('span');
+            hidden.className = 'u435-more';
+            hidden.textContent = `+${options.hiddenCount} ẩn`;
+            message.appendChild(hidden);
+        }
         copy.append(title, message);
 
         const close = document.createElement('button');
@@ -159,6 +200,17 @@
         const progress = document.createElement('span');
         progress.className = 'u435-pb'; progress.setAttribute('aria-hidden', 'true');
         const item = { el, remaining: Math.max(0, Number(options.duration ?? lifeDefault)), timer: null, gone: false, startedAt: 0 };
+        if (logLink) {
+            logLink.addEventListener('click', event => {
+                const destination = new URL(logLink.href, location.href);
+                if (destination.pathname !== location.pathname) return;
+                event.preventDefault();
+                if (typeof window.switchTab === 'function') window.switchTab('log');
+                else if (location.hash !== '#log') location.hash = 'log';
+                else if (typeof window.loadLogs === 'function') window.loadLogs();
+                dismiss(item);
+            });
+        }
         if (item.remaining > 0) {
             const bar = document.createElement('i');
             bar.style.animationDuration = item.remaining + 'ms';
@@ -191,25 +243,61 @@
         expanded = false; layout(); setPaused(false);
     });
 
-    window.Nofi = { show };
+    function showLog(log) {
+        const severity = log && log.severity === 'error' ? 'error' : 'warn';
+        const action = (log && log.action) || 'Cảnh báo hệ thống';
+        if (action === 'sensor_invalid_data') {
+            const details = String((log && log.details) || '');
+            const marker = details.match(/Fields?\s*lỗi\s*(?::|=)?\s*/i);
+            const validFieldNames = new Set(['t','h','p','v','i','pm1','pm25','pm10','co','voc','nox','voc_pct','nox_pct','maxv','minv','maxi','mini','rssi','snr']);
+            const fields = marker ? Array.from(details.slice(marker.index + marker[0].length).matchAll(/([a-z][\w.]*)\s*=\s*([^,;\s]+)/gi))
+                .filter(match => validFieldNames.has(match[1].toLowerCase()))
+                .map(match => `${match[1]}=${match[2]}`) : [];
+            const shown = fields.slice(0, 4).join(', ');
+            const hiddenCount = Math.max(0, fields.length - 4);
+            const message = 'Fields lỗi: ' + (shown || 'Không đọc được field lỗi');
+            return show({ type: 'warn', title: action, message, hiddenCount, duration: 7000, href: getAdminLogHref() });
+        }
+        const details = [log && log.details, log && log.ts, log && log.target ? 'Node: ' + log.target : ''].filter(Boolean).join(' · ');
+        return show({ type: severity, title: action, message: details, duration: 7000 });
+    }
+
+    window.Nofi = { show, showLog };
     window.customNotify = function customNotify(message, type, duration) {
         return show({ message: String(message ?? ''), type: type || 'info', duration: duration ?? lifeDefault });
     };
 
-    let lastSeenLogId = parseInt(localStorage.getItem('last_seen_log_id') || '0', 10) || 0;
+    const savedLogId = localStorage.getItem('last_seen_log_id');
+    let lastSeenLogId = parseInt(savedLogId || '0', 10) || 0;
+    let hasLogBaseline = savedLogId !== null;
     window.checkNewNotifications = async function checkNewNotifications() {
         if (typeof isAdmin !== 'function' || !isAdmin()) return;
         try {
             const response = await authFetch(API + '/api/logs?limit=10', { headers: { 'X-Auth-Token': getToken() } });
             if (!response.ok) return;
             const logs = await response.json();
-            if (!Array.isArray(logs) || logs.length === 0) return;
-            const newWarnings = logs.filter(log => log.id > lastSeenLogId && (log.severity === 'warn' || log.severity === 'error'));
+            if (!Array.isArray(logs)) return;
+            if (logs.length === 0) {
+                if (!hasLogBaseline) {
+                    hasLogBaseline = true;
+                    localStorage.setItem('last_seen_log_id', String(lastSeenLogId));
+                }
+                return;
+            }
             const maxId = Math.max(...logs.map(log => log.id), lastSeenLogId);
+            if (!hasLogBaseline) {
+                lastSeenLogId = maxId;
+                hasLogBaseline = true;
+                localStorage.setItem('last_seen_log_id', String(maxId));
+                return;
+            }
+            const newWarnings = logs.filter(log => log.id > lastSeenLogId && (log.severity === 'warn' || log.severity === 'error'));
             newWarnings.forEach(log => window.showToast(log));
             if (newWarnings.length) {
                 const badge = document.getElementById('log-badge');
-                if (badge) {
+                const logPanel = document.getElementById('tab-log');
+                const logPanelOpen = logPanel && getComputedStyle(logPanel).display !== 'none';
+                if (badge && !logPanelOpen) {
                     badge.textContent = (parseInt(badge.textContent, 10) || 0) + newWarnings.length;
                     badge.style.display = 'inline-block';
                 }
@@ -222,8 +310,18 @@
     };
 
     window.showToast = function showToast(log) {
-        const severity = log && log.severity === 'error' ? 'error' : 'warn';
-        const details = [log && log.details, log && log.ts, log && log.target ? 'Node: ' + log.target : ''].filter(Boolean).join(' · ');
-        show({ type: severity, title: (log && log.action) || 'Cảnh báo hệ thống', message: details, duration: 7000 });
+        return showLog(log);
     };
+
+    if (/(^|\/)admin(?:\.html)?\/?$/i.test(location.pathname)) {
+        let polling = false;
+        const pollLogs = async () => {
+            if (document.hidden || polling || typeof window.checkNewNotifications !== 'function') return;
+            polling = true;
+            try { await window.checkNewNotifications(); } finally { polling = false; }
+        };
+        window.setTimeout(pollLogs, 1200);
+        window.setInterval(pollLogs, 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) pollLogs(); });
+    }
 })();

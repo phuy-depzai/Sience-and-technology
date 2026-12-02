@@ -779,7 +779,11 @@ function switchTab(name, updateHash){
     if (name === 'security') setTimeout(() => { if (typeof loadSecurity === 'function') loadSecurity(); }, 100);
         if (name === 'nodes') setTimeout(() => { if (typeof initNodesMap === 'function') initNodesMap(); if (window.adminMap) window.adminMap.invalidateSize(); }, 150);
     if (name === 'debug') setTimeout(() => { if (typeof loadDebugData === 'function') loadDebugData(); if (typeof loadPresets === 'function') loadPresets(); }, 100);
-    if (name === 'log')   setTimeout(() => { if (typeof loadLogs === 'function') loadLogs(); }, 100);
+    if (name === 'log') {
+        const badge = document.getElementById('log-badge');
+        if (badge) { badge.textContent = '0'; badge.style.display = 'none'; }
+        setTimeout(() => { if (typeof loadLogs === 'function') loadLogs(); }, 100);
+    }
     if (name === 'notes') setTimeout(() => { if (typeof loadNotes === 'function') loadNotes(); }, 100);
     if (name === 'users') setTimeout(() => { if (typeof loadUsers === 'function') loadUsers(); }, 100);
     if (name === 'incidents') setTimeout(() => { if (typeof loadIncidents === 'function') loadIncidents(); }, 100);

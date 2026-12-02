@@ -2279,47 +2279,6 @@ async function deleteIncident(id) {
 }
 
 // ============================================================
-// NOTIFICATION: auto-notify khi có log warn/error mới
-// ============================================================
-let lastSeenLogId = parseInt(localStorage.getItem('last_seen_log_id') || '0');
-
-async function checkNewNotifications() {
-    if (!isAdmin()) return;
-    try {
-        const r = await authFetch(API + '/api/logs?limit=10', { headers: { 'X-Auth-Token': getToken() } });
-        if (!r.ok) return;
-        const logs = await r.json();
-        if (!Array.isArray(logs) || !logs.length) return;
-
-        const newWarns = logs.filter(l => l.id > lastSeenLogId && (l.severity === 'warn' || l.severity === 'error'));
-        const maxId = Math.max(...logs.map(l => l.id), lastSeenLogId);
-
-        if (newWarns.length > 0) {
-            newWarns.forEach(l => showToast(l));
-            const badge = document.getElementById('log-badge');
-            if (badge) {
-                const current = parseInt(badge.textContent) || 0;
-                badge.textContent = current + newWarns.length;
-                badge.style.display = 'inline-block';
-            }
-        }
-
-        if (maxId > lastSeenLogId) {
-            lastSeenLogId = maxId;
-            localStorage.setItem('last_seen_log_id', String(maxId));
-        }
-    } catch(e) { /* silent */ }
-}
-function showToast(log) {
-    const type = log && log.severity === 'error' ? 'error' : 'warn';
-    const message = [log && log.details, log && log.ts, log && log.target ? 'Node: ' + log.target : ''].filter(Boolean).join(' · ');
-    if (window.Nofi && typeof window.Nofi.show === 'function') {
-        return window.Nofi.show({ type, title: (log && log.action) || 'Cảnh báo hệ thống', message, duration: 7000 });
-    }
-    return customNotify(message || (log && log.action) || 'Cảnh báo hệ thống', type, 7000);
-}
-
-// ============================================================
 // STEP-UP AUTH — Yêu cầu TOTP khi backend trả 403
 // ============================================================
 async function fetchWithTOTP(url, options = {}) {

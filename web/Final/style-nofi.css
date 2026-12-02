@@ -28,10 +28,13 @@
 .u435-t.is-in .u435-mark{animation:u435-pop .5s cubic-bezier(.34,1.7,.5,1) .08s both}
 @keyframes u435-draw{to{stroke-dashoffset:0}}@keyframes u435-pop{from{transform:scale(.3)}}
 .u435-tx{flex:1;min-width:0;display:grid;gap:3px}.u435-tx b{font-size:14px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.u435-msg{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13px;line-height:1.4;color:var(--ux-ink-2);overflow-wrap:anywhere}
-.u435-x{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:8px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);cursor:pointer;transition:background-color .15s,color .15s}
+.u435-msg{display:flex;align-items:flex-start;gap:6px;min-width:0;font-size:13px;line-height:1.4;color:var(--ux-ink-2);overflow-wrap:anywhere}
+.u435-msg-text{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.u435-more{flex:none;white-space:nowrap;padding:0 5px;border-radius:999px;background:var(--ux-surface-2);color:var(--ux-ink-2);font-size:11px;line-height:18px}
+.u435-x{position:relative;z-index:2;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:8px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);cursor:pointer;transition:background-color .15s,color .15s}
 .u435-x:hover{background:var(--ux-surface-2);color:var(--ux-ink)}.u435-x:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
 .u435-x svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.u435-open-log{position:absolute;inset:0;z-index:1;border-radius:inherit;color:inherit}.u435-open-log:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
 .u435-pb{position:absolute;left:16px;right:16px;bottom:0;height:2px;border-radius:2px;overflow:hidden;pointer-events:none}
 .u435-pb i{display:block;height:100%;border-radius:inherit;background:var(--ux-mint);opacity:.75;transform-origin:0 50%;animation:u435-pb linear forwards}
 .u435-error .u435-pb i{background:var(--ux-danger)}.u435-warn .u435-pb i{background:var(--ux-warn)}
