@@ -13,6 +13,7 @@ public:
     SGP41(uint8_t addr = SGP41_ADDR);
     bool begin();
     bool executeConditioning(uint16_t rh_pct, uint16_t t_c);
+    bool startConditioning(uint16_t rh_pct, uint16_t t_c);
     bool measureRaw(uint16_t rh_pct, uint16_t t_c, uint16_t* voc, uint16_t* nox);
     bool heaterOff();
 

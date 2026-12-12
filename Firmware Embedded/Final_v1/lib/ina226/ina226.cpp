@@ -29,7 +29,6 @@ void ina226_init()
     Wire.write(0x00);
     Wire.endTransmission();
 
-    Serial.println("[INA] Init done");
 }
 
 float ina226_vbus()

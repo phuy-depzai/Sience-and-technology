@@ -55,7 +55,8 @@ struct NullSerial {
 #define T_SCAN          30000
 #define T_CYCLE         300
 #define N_SAMPLE        450
-#define TARGET_SAMPLES  420
+#define TARGET_SAMPLES  423
+#define TARGET_AUX_SAMPLES 42
 #define FAIL_MAX        100
 #define MEAS_MAX_MS     180000
 #define T_PRESLEEP      500
@@ -80,11 +81,10 @@ static float g_press_last = NAN;
 //   buf[8] = checksum = (~(sum buf[1..7]) + 1) & 0xFF
 //
 // CO (ppm) = ((buf[4] << 8) | buf[5]) * 0.1
-static float read_ze07_co() {
+static bool read_ze07_co(float *sample_ppm) {
     static uint8_t buf[9];
     static uint8_t idx = 0;
-    static float   last_ppm = NAN;
-    static uint32_t last_ok = 0;
+    bool got_sample = false;
 
     while (ZE07_SERIAL.available()) {
         uint8_t b = ZE07_SERIAL.read();
@@ -105,15 +105,14 @@ static float read_ze07_co() {
                 uint16_t co_raw = ((uint16_t)buf[4] << 8) | buf[5];
                 float ppm = co_raw * 0.1f;
                 if (ppm >= 0.0f && ppm <= 1000.0f) {
-                    last_ppm = ppm;
-                    last_ok  = millis();
+                    *sample_ppm = ppm;
+                    got_sample = true;
                 }
             }
         }
     }
 
-    if (millis() - last_ok > 5000) return NAN;
-    return last_ppm;
+    return got_sample;
 }
 
 // ================= FORMAT HELPERS =================
@@ -148,6 +147,21 @@ static void build_ts_str(char* buf, uint32_t s) {
     buf[4] = '0' + (sec / 10);
     buf[5] = '0' + (sec % 10);
     buf[6] = '\0';
+}
+
+static uint32_t sample_rtc_seconds(uint32_t wake_s, uint32_t wake_ms,
+                                   uint32_t sample_ms) {
+    if (wake_s == 0xFFFFFFFF) return 0xFFFFFFFF;
+    return (wake_s + (sample_ms - wake_ms) / 1000UL) % 86400UL;
+}
+
+static void log_sample_ts(const char *sensor, int sample_no, uint32_t ts_s) {
+    DBG.print("[SAMPLE_TS] "); DBG.print(sensor); DBG.print(',');
+    DBG.print(sample_no); DBG.print(',');
+    if (ts_s == 0xFFFFFFFF) DBG.println("INVALID");
+    else {
+        char ts[7]; build_ts_str(ts, ts_s); DBG.println(ts);
+    }
 }
 
 // ================= LED =================
@@ -297,7 +311,7 @@ static float filter_pipeline(float *raw, int n) {
     float med[N_SAMPLE / 9];
     int mn = 0;
     for (int i = 0; i + 8 < n; i += 9) med[mn++] = median9(&raw[i]);
-    if (mn == 0) return 0;
+    if (mn == 0) return NAN;
     float sum = 0;
     for (int i = 0; i < mn; i++) sum += med[i];
     return sum / mn;
@@ -307,10 +321,19 @@ static float filter_pipeline(float *raw, int n) {
 static void scan_phase(uint32_t window_ms, float *maxv, float *minv, float *maxi, float *mini) {
     uint32_t start = millis();
     uint32_t last_ina = start;
+    bool sgp_cond_started = false;
 
     DBG.println("[SCAN] 30s (do INA song song)...");
 
     while (millis() - start < window_ms) {
+        if (!sgp_cond_started) {
+            sgp_cond_started = true;
+            if (sgp_ready) {
+                DBG.println("[SGP41] Conditioning trong scan...");
+                if (!sgp.startConditioning(50, 25))
+                    DBG.println("[SGP41] Conditioning FAIL");
+            }
+        }
         if (millis() - last_ina > 200 && (millis() - start) > 3000) {
             last_ina = millis();
             float v = ina226_vbus();
@@ -322,8 +345,11 @@ static void scan_phase(uint32_t window_ms, float *maxv, float *minv, float *maxi
                 if (i < *mini) *mini = i;
             }
         }
-        // Drain ZE07 song song
-        while (ZE07_SERIAL.available()) ZE07_SERIAL.read();
+        // Keep sensor UART parsers serviced while fans run.
+        pms.poll();
+        pms.hasNew();
+        float unused_co;
+        read_ze07_co(&unused_co);
         delay(20);
     }
     if (*minv >= 900) *minv = -1;
@@ -335,18 +361,21 @@ static void scan_phase(uint32_t window_ms, float *maxv, float *minv, float *maxi
 }
 
 // ================= DPS POLL =================
-static void poll_dps() {
-    if (!g_dps_ok) return;
+static bool poll_dps(float *pressure_sample) {
+    if (!g_dps_ok) return false;
     static uint32_t last_poll = 0;
-    if (millis() - last_poll < 200) return;
+    if (millis() - last_poll < 200) return false;
     last_poll = millis();
 
     sensors_event_t te, pe;
     if (dps.getEvents(&te, &pe)) {
         if (!isnan(pe.pressure) && pe.pressure > 300 && pe.pressure < 1100) {
             g_press_last = pe.pressure;
+            *pressure_sample = pe.pressure;
+            return true;
         }
     }
+    return false;
 }
 
 // ================= SENSOR =================
@@ -371,20 +400,29 @@ static void ensure_sensors_ready() {
 }
 
 // ================= READ SENSOR WINDOW =================
-static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, float *mini) {
+static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, float *mini,
+                                     uint32_t wake_s, uint32_t wake_ms) {
     ensure_sensors_ready();
 
     // Reset CO truoc khi do
     g_co_ppm = NAN;
-
-    // Drain ZE07 frame cu
-    while (ZE07_SERIAL.available()) ZE07_SERIAL.read();
+    g_press_last = NAN;
 
     static float t_arr[N_SAMPLE], h_arr[N_SAMPLE], v_arr[N_SAMPLE], i_arr[N_SAMPLE];
+    static uint32_t primary_ts[TARGET_SAMPLES];
+    static uint32_t pressure_ts[TARGET_SAMPLES];
+    uint32_t sgp_ts[TARGET_SAMPLES / 10];
+    for (int k = 0; k < TARGET_SAMPLES / 10; ++k) sgp_ts[k] = 0xFFFFFFFE;
     int n = 0;
     int fail_count = 0;
     int consecutive_fail = 0;
     PMSData pms_d = {0};
+    uint32_t sum_pm1 = 0, sum_pm25 = 0, sum_pm10 = 0;
+    float co_sum = 0.0f;
+    float pressure_sum = 0.0f;
+    uint32_t pms_ts[TARGET_AUX_SAMPLES] = {0};
+    uint32_t co_ts[TARGET_AUX_SAMPLES] = {0};
+    int pms_n = 0, co_n = 0, pressure_n = 0;
     uint16_t voc_last = 0, nox_last = 0;
     uint8_t  sgp_ok_last = 0;
     bool err_pms = false;
@@ -396,10 +434,24 @@ static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, floa
     uint32_t t_start = millis();
     while (n < TARGET_SAMPLES && fail_count < FAIL_MAX && (millis() - t_start) < MEAS_MAX_MS) {
         pms.poll();
-        poll_dps();
+        if (pms.hasNew() && pms_n < TARGET_AUX_SAMPLES && pms.read(&pms_d)) {
+            sum_pm1 += pms_d.pm1;
+            sum_pm25 += pms_d.pm25;
+            sum_pm10 += pms_d.pm10;
+            pms_ts[pms_n++] = sample_rtc_seconds(wake_s, wake_ms, millis());
+        }
 
-        // Drain ZE07 song song
-        while (ZE07_SERIAL.available()) ZE07_SERIAL.read();
+        float co_sample;
+        if (read_ze07_co(&co_sample) && co_n < TARGET_AUX_SAMPLES) {
+            co_sum += co_sample;
+            co_ts[co_n++] = sample_rtc_seconds(wake_s, wake_ms, millis());
+        }
+
+        float pressure_sample;
+        if (poll_dps(&pressure_sample) && pressure_n < TARGET_SAMPLES) {
+            pressure_sum += pressure_sample;
+            pressure_ts[pressure_n++] = sample_rtc_seconds(wake_s, wake_ms, millis());
+        }
 
         float t, h, v, i;
         read_one_sample(&t, &h, &v, &i);
@@ -430,6 +482,7 @@ static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, floa
         consecutive_fail = 0;
 
         t_arr[n] = t; h_arr[n] = h; v_arr[n] = v; i_arr[n] = i;
+        primary_ts[n] = sample_rtc_seconds(wake_s, wake_ms, millis());
         if (v > *maxv) *maxv = v;
         if (v < *minv) *minv = v;
         if (i > *maxi) *maxi = i;
@@ -443,6 +496,7 @@ static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, floa
             uint16_t voc, nox;
             if (sgp.measureRaw(rh_i, t_i, &voc, &nox)) {
                 voc_last = voc; nox_last = nox; sgp_ok_last = 1;
+                sgp_ts[n / 10 - 1] = sample_rtc_seconds(wake_s, wake_ms, millis());
             } else { i2c_recover(); }
             delay(50);
         }
@@ -463,22 +517,34 @@ static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, floa
         DBG.println("s");
     }
 
-    if (!pms.read(&pms_d)) {
-        for (int r = 0; r < 3; r++) {
-            delay(200); pms.poll();
-            if (pms.read(&pms_d)) { err_pms = false; break; }
-            err_pms = true;
-        }
-    }
-    if (err_pms) DBG.println("ERROR:PMS_NAN");
+    err_pms = (pms_n < TARGET_AUX_SAMPLES);
+    if (err_pms) DBG.println("ERROR:PMS_SAMPLES_INCOMPLETE");
 
-    // ===== DOC ZE07 CO (cho toi da 2s) =====
-    uint32_t t_co = millis();
-    while (millis() - t_co < 2000) {
-        float co = read_ze07_co();
-        if (!isnan(co)) { g_co_ppm = co; break; }
-        delay(100);
+    // Mean of the successfully collected auxiliary sensor samples.
+    if (co_n > 0) {
+        g_co_ppm = co_sum / co_n;
     }
+    if (pms_n > 0) {
+        pms_d.pm1 = (sum_pm1 + pms_n / 2) / pms_n;
+        pms_d.pm25 = (sum_pm25 + pms_n / 2) / pms_n;
+        pms_d.pm10 = (sum_pm10 + pms_n / 2) / pms_n;
+    }
+    if (pressure_n > 0) {
+        g_press_last = pressure_sum / pressure_n;
+    }
+    DBG.print("[AUX] PMS="); DBG.print(pms_n);
+    DBG.print('/'); DBG.print(TARGET_AUX_SAMPLES);
+    DBG.print(" CO="); DBG.print(co_n);
+    DBG.print('/'); DBG.print(TARGET_AUX_SAMPLES);
+    DBG.print(" DPS="); DBG.print(pressure_n);
+    DBG.print('/'); DBG.println(TARGET_SAMPLES);
+    for (int k = 0; k < n; ++k) log_sample_ts("SHT31+INA226", k + 1, primary_ts[k]);
+    for (int k = 0; k < TARGET_SAMPLES / 10; ++k)
+        if (sgp_ts[k] != 0xFFFFFFFE) log_sample_ts("SGP41", k + 1, sgp_ts[k]);
+    for (int k = 0; k < pms_n; ++k) log_sample_ts("PMS7003", k + 1, pms_ts[k]);
+    for (int k = 0; k < co_n; ++k) log_sample_ts("ZE07", k + 1, co_ts[k]);
+    for (int k = 0; k < pressure_n; ++k)
+        log_sample_ts("DPS310", k + 1, pressure_ts[k]);
     DBG.print("[CO] ");
     if (isnan(g_co_ppm)) DBG.println("-1 (NAN)");
     else { DBG.print(g_co_ppm, 1); DBG.println(" ppm"); }
@@ -486,8 +552,8 @@ static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, floa
     SensorData d;
     d.temp  = (n > 0) ? filter_pipeline(t_arr, n) : NAN;
     d.hum   = (n > 0) ? filter_pipeline(h_arr, n) : NAN;
-    d.vpin  = (n > 0) ? filter_pipeline(v_arr, n) : 0;
-    d.ipin  = (n > 0) ? filter_pipeline(i_arr, n) : 0;
+    d.vpin  = (n > 0) ? filter_pipeline(v_arr, n) : NAN;
+    d.ipin  = (n > 0) ? filter_pipeline(i_arr, n) : NAN;
     d.press = isnan(g_press_last) ? NAN : g_press_last;
     d.pm1 = pms_d.pm1; d.pm25 = pms_d.pm25; d.pm10 = pms_d.pm10;
     d.voc_sraw = voc_last; d.nox_sraw = nox_last; d.sgp_ok = sgp_ok_last;
@@ -538,13 +604,21 @@ static void send_data(SensorData d, float maxv, float minv,
     csvA += NODE_ID;  csvA += '|';
     csvA += ts_buf;   csvA += '|';
     csvA += 'A';      csvA += '|';
-    csvA += String((int32_t)(d.temp * 10));  csvA += '|';
-    csvA += String((int32_t)(d.hum * 10));   csvA += '|';
+    if (isnan(d.temp)) csvA += "-1";
+    else               csvA += String((int32_t)(d.temp * 10));
+    csvA += '|';
+    if (isnan(d.hum)) csvA += "-1";
+    else              csvA += String((int32_t)(d.hum * 10));
+    csvA += '|';
     if (isnan(d.press)) csvA += "-1";
     else                csvA += String((int32_t)(d.press * 10));
     csvA += '|';
-    csvA += String((int32_t)(d.vpin * 1000)); csvA += '|';
-    csvA += String((int32_t)(d.ipin * 1000)); csvA += '|';
+    if (isnan(d.vpin)) csvA += "-1";
+    else               csvA += String((int32_t)(d.vpin * 1000));
+    csvA += '|';
+    if (isnan(d.ipin)) csvA += "-1";
+    else               csvA += String((int32_t)(d.ipin * 1000));
+    csvA += '|';
     csvA += String(d.pm1);        csvA += '|';
     csvA += String(d.pm25);       csvA += '|';
     csvA += String(d.pm10);       csvA += '|';
@@ -657,6 +731,8 @@ static void shutdown_all_system() {
     HAL_GPIO_WritePin(GPIOB, GPIO_PIN_3, GPIO_PIN_RESET);
     delay(200);
 
+    if (sgp_ready) sgp.heaterOff();
+
     Serial.end();
     Serial2.end();
     ZE07_SERIAL.end();
@@ -765,6 +841,9 @@ void loop() {
     }
 
     uint32_t t_wake = now_sec();
+    uint32_t wake_millis = millis();
+
+    ensure_sensors_ready();
 
     led_blink(2);
     float maxv = 0, minv = 999, maxi = 0, mini = 999;
@@ -775,7 +854,8 @@ void loop() {
     check_i2c_health("PRE-MEAS");
 
     led_blink(3);
-    SensorData d = read_sensor_window(&maxv, &minv, &maxi, &mini);
+    SensorData d = read_sensor_window(&maxv, &minv, &maxi, &mini,
+                                      t_wake, wake_millis);
     check_i2c_health("POST-MEAS");
 
     led_blink(4);

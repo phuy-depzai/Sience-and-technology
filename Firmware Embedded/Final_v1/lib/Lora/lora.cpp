@@ -1,6 +1,12 @@
 #include "lora.h"
 
-#define DBG Serial3
+// LoRa diagnostics must not share Serial3 with the ZE07-CO sensor.
+struct LoraNullSerial {
+    template<typename T> void print(T) {}
+    template<typename T> void println(T) {}
+    void println() {}
+};
+#define DBG LoraNullSerial()
 
 #define LORA_LOCAL_ADDR   1
 #define LORA_TARGET_ADDR  2

@@ -39,7 +39,14 @@ bool SGP41::begin() {
     return Wire.endTransmission() == 0;
 }
 
-bool SGP41::executeConditioning(uint16_t rh_pct, uint16_t t_c) {
+bool SGP41::heaterOff() {
+    Wire.beginTransmission(_addr);
+    Wire.write((uint8_t)(SGP41_CMD_HEATER_OFF >> 8));
+    Wire.write((uint8_t)(SGP41_CMD_HEATER_OFF & 0xFF));
+    return Wire.endTransmission() == 0;
+}
+
+bool SGP41::startConditioning(uint16_t rh_pct, uint16_t t_c) {
     uint16_t rh_ticks = (uint32_t)rh_pct * 65536 / 100;
     uint16_t t_ticks  = (uint32_t)(t_c + 45) * 65535 / 175;
 
@@ -52,6 +59,11 @@ bool SGP41::executeConditioning(uint16_t rh_pct, uint16_t t_c) {
     if (Wire.requestFrom(_addr, (uint8_t)3) != 3) return false;
     for (int i = 0; i < 3; i++) data[i] = Wire.read();
 
+    return true;
+}
+
+bool SGP41::executeConditioning(uint16_t rh_pct, uint16_t t_c) {
+    if (!startConditioning(rh_pct, t_c)) return false;
     delay(10000);
     return true;
 }
