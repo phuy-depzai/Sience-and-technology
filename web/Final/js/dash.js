@@ -19,10 +19,11 @@
         if (action) action.textContent = '🔑 Đăng nhập';
     }
     applyTheme();
+    await loadNodeMenu();
     const today = getLocalDate();
     const dateInput = document.getElementById('date-picker');
     if (dateInput) dateInput.value = today;
-    const data = await fetchDataByDate(today);
+    const data = await fetchDataByDate(today, currentNodeId);
     updateCards(data);
     if (typeof Chart !== 'undefined' && document.getElementById('chart-env')) renderCharts(data);
 
@@ -31,7 +32,7 @@
     if (document.getElementById('chart-env')) connectWebSocket();
 })();
 
-const dashCharts  = { env: null, volt: null, curr: null, pm: null, gas: null, co: null, minmax: null };
+const dashCharts  = { env: null, volt: null, curr: null, pm: null, rssi: null, snr: null, gas: null, co: null, minmax: null };
 function calcSubIndex(c, bp) {
     if (c <= bp[0][0]) return bp[0][2];
     for (let i = 0; i < bp.length; i++) {
@@ -57,7 +58,7 @@ async function updateAQIFromServer() {
     const aqiEl = document.getElementById('aqi');
     if (!aqiEl) return;
     try {
-        const r = await authFetch(API + '/api/aqi/current');
+        const r = await authFetch(API + '/api/aqi/current?node_id=' + encodeURIComponent(currentNodeId));
         const d = await r.json();
         const textEl = document.getElementById('aqi-text');
         const progress = document.getElementById('aqi-progress');
@@ -215,20 +216,21 @@ function updateCards(data, idPrefix = '', chartCtx = dashCharts, cardPrefix = nu
         requestAnimationFrame(upd);
     };
 
-    animateNumber('temp', last.t, 2);
-    animateNumber('hum', last.h, 2);
-    animateNumber('volt', last.v, 3);
-    animateNumber('curr', last.i, 2, 1000);
+    // Dashboard cards chỉ hiển thị số nguyên; dữ liệu gốc vẫn giữ nguyên cho biểu đồ.
+    animateNumber('temp', last.t, 0);
+    animateNumber('hum', last.h, 0);
+    animateNumber('volt', last.v, 0);
+    animateNumber('curr', last.i, 0, 1000);
     animateNumber('pm1', last.pm1, 0);
     animateNumber('pm25', last.pm25, 0);
     animateNumber('pm10', last.pm10, 0);
-    animateNumber('co', last.co, 2);
-    animateNumber('voc_pct', last.voc_pct, 1);
-    animateNumber('nox_pct', last.nox_pct, 1);
-    animateNumber('maxv', last.maxv, 3);
-    animateNumber('minv', last.minv, 3);
-    animateNumber('maxi', last.maxi, 3, 1000);
-    animateNumber('mini', last.mini, 3, 1000);
+    animateNumber('co', last.co, 0);
+    animateNumber('voc_pct', last.voc_pct, 0);
+    animateNumber('nox_pct', last.nox_pct, 0);
+    animateNumber('maxv', last.maxv, 0);
+    animateNumber('minv', last.minv, 0);
+    animateNumber('maxi', last.maxi, 0, 1000);
+    animateNumber('mini', last.mini, 0, 1000);
 
     applyCardIntensity(cp + 'pm25', last.pm25, 'pm25');
     applyCardIntensity(cp + 'pm10', last.pm10, 'pm10');
@@ -263,6 +265,22 @@ function insertGapNulls(points, maxGapMs = 5 * 60 * 1000) {
     return result;
 }
 
+function padIntegerScale(chart, scaleId, series, floorAtZero = false) {
+    if (!chart || !chart.options?.scales?.[scaleId]) return;
+    const values = series.flatMap(points => points || [])
+        .map(point => typeof point === 'number' ? point : point?.y)
+        .filter(value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)))
+        .map(Number);
+    if (!values.length) return;
+    const low = Math.min(...values);
+    const high = Math.max(...values);
+    const scale = chart.options.scales[scaleId];
+    scale.ticks = { ...scale.ticks, precision: 0 };
+    scale.suggestedMin = floorAtZero && low <= 0 ? 0 : Math.floor(low) - 1;
+    scale.suggestedMax = Math.ceil(high) + 1;
+    scale.min = floorAtZero && low <= 0 ? 0 : undefined;
+}
+
 function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
     const $ = (id) => document.getElementById(idPrefix + id);
     const envCanvas = $('chart-env');
@@ -270,7 +288,7 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
 
     // Xóa chart cũ nếu không có data
     if (!data.length) {
-        ['env','pm','volt','curr','co','gas','minmax'].forEach(k => {
+        ['env','pm','rssi','snr','volt','curr','co','gas','minmax'].forEach(k => {
             if (chartCtx[k]) { chartCtx[k].destroy(); chartCtx[k] = null; }
         });
         return;
@@ -301,6 +319,8 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
     const pm1Points = toPointsSafe(s, 'pm1');
     const pm25Points= toPointsSafe(s, 'pm25');
     const pm10Points= toPointsSafe(s, 'pm10');
+    const rssiPoints = toPointsSafe(s, 'rssi');
+    const snrPoints = toPointsSafe(s, 'snr');
     const vPoints   = toPointsSafe(s, 'v');
     const iPoints   = toPointsSafe(s, 'i', 1000);
     const coPoints  = toPointsSafe(s, 'co');
@@ -325,20 +345,22 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
             scales: {
                 x: timeScaleX(),
                 y_temp: {
-                    position: 'left', min: 15, max: 50,
-                    ticks: { color: '#f44336', stepSize: 5, precision: 0 },
+                    position: 'left',
+                    ticks: { color: '#f44336', precision: 0 },
                     grid: { color: getGridColor() },
                     title: { display: true, text: 'Nhiệt độ (°C)', color: '#f44336' }
                 },
                 y_hum: {
-                    position: 'right', min: 0, max: 100,
-                    ticks: { color: '#2196F3', stepSize: 10, precision: 0 },
+                    position: 'right',
+                    ticks: { color: '#2196F3', precision: 0 },
                     grid: { drawOnChartArea: false },
                     title: { display: true, text: 'Độ ẩm (%)', color: '#2196F3' }
                 }
             }
         }
     });
+    padIntegerScale(chartCtx.env, 'y_temp', [tPoints]);
+    padIntegerScale(chartCtx.env, 'y_hum', [hPoints]);
 
     // ===== 5. CHART BỤI MỊN =====
     const pmCanvas = $('chart-pm');
@@ -365,14 +387,68 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
                 scales: {
                     x: timeScaleX(),
                     y_pm: {
-                        position: 'left', beginAtZero: true, min: 0,
-                        ticks: { color: '#FF5722', stepSize: 20, precision: 0 },
+                        position: 'left',
+                        ticks: { color: '#FF5722', precision: 0 },
                         grid: { color: getGridColor() },
                         title: { display: true, text: 'Bụi mịn (µg/m³)', color: '#FF5722' }
                     }
                 }
             }
         });
+        padIntegerScale(chartCtx.pm, 'y_pm', [pm1Points, pm25Points, pm10Points]);
+    }
+
+    const rssiCanvas = $('chart-rssi');
+    if (rssiCanvas) {
+        if (chartCtx.rssi) chartCtx.rssi.destroy();
+        chartCtx.rssi = new Chart(rssiCanvas, {
+            type: 'line',
+            data: { datasets: [
+                { label: 'RSSI (dBm)', data: rssiPoints, borderColor: '#2196F3',
+                  backgroundColor: 'rgba(33,150,243,0.1)', tension: 0.2, pointRadius: 0,
+                  borderWidth: 2, spanGaps: true }
+            ]},
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                spanGaps: true,
+                plugins: { legend: { labels: { color: getLegendColor() } } },
+                scales: {
+                    x: timeScaleX(),
+                    y: { position: 'left', ticks: { color: '#2196F3' },
+                        grid: { color: getGridColor() }, title: { display: true, text: 'RSSI (dBm)', color: '#2196F3' } }
+                }
+            }
+        });
+        padIntegerScale(chartCtx.rssi, 'y', [rssiPoints]);
+    }
+
+    const snrCanvas = $('chart-snr');
+    if (snrCanvas) {
+        if (chartCtx.snr) chartCtx.snr.destroy();
+        chartCtx.snr = new Chart(snrCanvas, {
+            type: 'line',
+            data: { datasets: [
+                { label: 'SNR (dB)', data: snrPoints, borderColor: '#FF9800',
+                  backgroundColor: 'rgba(255,152,0,0.1)', tension: 0.2, pointRadius: 0,
+                  borderWidth: 2, spanGaps: true }
+            ]},
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                spanGaps: true,
+                plugins: {
+                    legend: { labels: { color: getLegendColor() } },
+                    tooltip: { callbacks: { label: (ctx) => 'SNR (dB): ' + Math.round(ctx.parsed.y) } }
+                },
+                scales: {
+                    x: timeScaleX(),
+                    y: { position: 'left', ticks: { color: '#FF9800', precision: 0, callback: (value) => Math.round(value) },
+                        grid: { color: getGridColor() }, title: { display: true, text: 'SNR (dB)', color: '#FF9800' } }
+                }
+            }
+        });
+        padIntegerScale(chartCtx.snr, 'y', [snrPoints]);
     }
 
     // ===== 6. CHART CO (inline từ renderCoChart) =====
@@ -392,10 +468,11 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
             options: (() => {
                 const o = baseOptions('CO (ppm)', '#FF5722');
                 o.spanGaps = true;
-                o.scales.y.suggestedMax = 20;
+                o.scales.y.ticks.precision = 0;
                 return o;
             })()
         });
+        padIntegerScale(chartCtx.co, 'y', [coPoints], true);
     } else if (coCanvas && chartCtx.co) {
         chartCtx.co.destroy();
         chartCtx.co = null;
@@ -435,14 +512,15 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
                     tooltip: { callbacks: { label: (ctx) => ctx.parsed.y + '% so với nền' } }
                 },
                 scales: {
-                    y: { beginAtZero: true, suggestedMax: 130,
-                         ticks: { color: getTextColor(), callback: (v) => v + '%' },
+                    y: { beginAtZero: true,
+                         ticks: { color: getTextColor(), precision: 0, callback: (v) => v + '%' },
                          grid: { color: getGridColor() } },
                     x: { barPercentage: 0.5, categoryPercentage: 0.5,
                          ticks: { color: getTextColor() }, grid: { display: false } }
                 }
             }
         });
+        padIntegerScale(chartCtx.gas, 'y', [[v, n]], true);
     }
 
     // ===== 8. CHART ĐIỆN ÁP & DÒNG (admin) =====
@@ -460,13 +538,11 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
             options: (() => {
                 const o = baseOptions('Điện áp (V)', '#FF9800');
                 o.spanGaps = true;
-                o.scales.y.min = 0;
-                o.scales.y.max = 6;
-                o.scales.y.ticks.stepSize = 1;
                 o.scales.y.ticks.precision = 0;
                 return o;
             })()
         });
+        padIntegerScale(chartCtx.volt, 'y', [vPoints]);
     }
 
     const currCanvas = $('chart-curr');
@@ -481,13 +557,11 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
             options: (() => {
                 const o = baseOptions('Dòng điện (mA)', '#9C27B0');
                 o.spanGaps = true;
-                o.scales.y.min = 0;
-                o.scales.y.max = 300;
-                o.scales.y.ticks.stepSize = 50;
                 o.scales.y.ticks.precision = 0;
                 return o;
             })()
         });
+        padIntegerScale(chartCtx.curr, 'y', [iPoints]);
     }
 
     // ===== 9. CHART MIN/MAX (inline từ renderMinMaxChart) =====
@@ -532,28 +606,30 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
                 scales: {
                     x: { ticks: { color: getTextColor() }, grid: { display: false } },
                     yV: {
-                        position: 'left', beginAtZero: true, min: 0, max: 6,
-                        ticks: { color: '#FF9800', stepSize: 1, precision: 1 },
+                        position: 'left',
+                        ticks: { color: '#FF9800', precision: 2 },
                         grid: { color: getGridColor() },
                         title: { display: true, text: 'Điện áp (V)', color: '#FF9800' }
                     },
                     yI: {
-                        position: 'right', beginAtZero: true, min: 0, max: 300,
-                        ticks: { color: '#9C27B0', stepSize: 50, precision: 0 },
+                        position: 'right',
+                        ticks: { color: '#9C27B0', precision: 0 },
                         grid: { drawOnChartArea: false },
                         title: { display: true, text: 'Dòng (mA)', color: '#9C27B0' }
                     }
                 }
             }
         });
+        padIntegerScale(chartCtx.minmax, 'yV', [[maxv, minv]]);
+        padIntegerScale(chartCtx.minmax, 'yI', [[maxi, mini]]);
     }
 }
 async function loadSystemData() {
     try {
-        const r = await authFetch(API + '/api/system');
+        const r = await authFetch(API + '/api/system?node_id=' + encodeURIComponent(currentNodeId));
         const d = await r.json();
         const c = document.getElementById('db-count'), s = document.getElementById('last-seen'), ro = document.getElementById('role-display');
-        if (c) c.textContent = d.count || '--';
+        if (c) c.textContent = (d.count !== undefined && d.count !== null) ? d.count : '--';
         if (s) s.textContent = d.last_seen || '--';
         if (ro) ro.textContent = currentRole;
     } catch(e) { console.error('System data fail:', e); }
@@ -565,7 +641,7 @@ async function loadToday() {
     const t = getLocalDate();
     const di = document.getElementById('date-picker');
     if (di) di.value = t;
-    const d = await fetchDataByDate(t);
+    const d = await fetchDataByDate(t, currentNodeId);
     updateCards(d);
     renderCharts(d);
     updateAQIFromServer();
@@ -574,7 +650,7 @@ async function loadToday() {
 async function loadByDate() {
     const di = document.getElementById('date-picker');
     if (!di.value) { customNotify('Vui lòng chọn ngày', 'warn'); return; }
-    const d = await fetchDataByDate(di.value);
+    const d = await fetchDataByDate(di.value, currentNodeId);
     if (!d.length) {
         customNotify('Không có dữ liệu ngày ' + di.value, 'error');
         updateCards([]); renderCharts([]);
@@ -606,7 +682,7 @@ ws.onmessage = (e) => {
         const d = JSON.parse(e.data);
         console.log('[WS RECV]', d.node_id, 'currentNodeId:', currentNodeId, d);
         if (d.t === undefined) return;
-        if (d.node_id !== undefined && d.node_id !== currentNodeId) return;
+        if (d.node_id !== undefined && pad3(d.node_id) !== currentNodeId) return;
         updateFromWS(d);
     } catch(err) {}
 };
@@ -617,22 +693,23 @@ ws.onmessage = (e) => {
 
 function updateFromWS(d) {
     if (d.t === undefined) return;
-    if (d.node_id !== undefined && d.node_id !== currentNodeId) return; // bỏ qua nếu không phải node đang xem
+    if (d.node_id !== undefined && pad3(d.node_id) !== currentNodeId) return; // bỏ qua nếu không phải node đang xem
 
     const di = document.getElementById('date-picker'); const t = getLocalDate();
     if (di && di.value !== t) return;
-    if (d.t !== undefined) document.getElementById('temp') && (document.getElementById('temp').textContent = d.t.toFixed(2));
-    if (d.h !== undefined) document.getElementById('hum') && (document.getElementById('hum').textContent = d.h.toFixed(2));
-    if (d.v !== undefined) document.getElementById('volt') && (document.getElementById('volt').textContent = d.v.toFixed(3));
-    if (d.i !== undefined) document.getElementById('curr') && (document.getElementById('curr').textContent = (d.i * 1000).toFixed(2));
-    if (d.pm1 !== undefined) document.getElementById('pm1') && (document.getElementById('pm1').textContent = d.pm1);
-    if (d.pm25 !== undefined) document.getElementById('pm25') && (document.getElementById('pm25').textContent = d.pm25);
-    if (d.pm10 !== undefined) document.getElementById('pm10') && (document.getElementById('pm10').textContent = d.pm10);
+    const integerValue = (value, scale = 1) => Math.round(Number(value) * scale);
+    if (d.t !== undefined) document.getElementById('temp') && (document.getElementById('temp').textContent = integerValue(d.t));
+    if (d.h !== undefined) document.getElementById('hum') && (document.getElementById('hum').textContent = integerValue(d.h));
+    if (d.v !== undefined) document.getElementById('volt') && (document.getElementById('volt').textContent = integerValue(d.v));
+    if (d.i !== undefined) document.getElementById('curr') && (document.getElementById('curr').textContent = integerValue(d.i, 1000));
+    if (d.pm1 !== undefined) document.getElementById('pm1') && (document.getElementById('pm1').textContent = integerValue(d.pm1));
+    if (d.pm25 !== undefined) document.getElementById('pm25') && (document.getElementById('pm25').textContent = integerValue(d.pm25));
+    if (d.pm10 !== undefined) document.getElementById('pm10') && (document.getElementById('pm10').textContent = integerValue(d.pm10));
 
     if (d.voc_pct !== undefined) {
         const el = document.getElementById('voc_pct');
         if (el) {
-            el.textContent = Number(d.voc_pct).toFixed(1);
+            el.textContent = integerValue(d.voc_pct);
             const t = getIntensity(d.voc_pct, 'voc_pct');
             el.style.color = t.color;
             el.style.textShadow = t.glow ? `0 0 12px ${t.color}` : 'none';
@@ -641,7 +718,7 @@ function updateFromWS(d) {
     if (d.nox_pct !== undefined) {
         const el = document.getElementById('nox_pct');
         if (el) {
-            el.textContent = Number(d.nox_pct).toFixed(1);
+            el.textContent = integerValue(d.nox_pct);
             const t = getIntensity(d.nox_pct, 'nox_pct');
             el.style.color = t.color;
             el.style.textShadow = t.glow ? `0 0 12px ${t.color}` : 'none';
@@ -675,6 +752,8 @@ function addPointToCharts(d) {
     if (dashCharts.env) {
         pushData(dashCharts.env, 0, d.t);
         pushData(dashCharts.env, 1, d.h);
+        padIntegerScale(dashCharts.env, 'y_temp', [dashCharts.env.data.datasets[0].data]);
+        padIntegerScale(dashCharts.env, 'y_hum', [dashCharts.env.data.datasets[1].data]);
         dashCharts.env.update('none'); // 'none' để update mượt, không giật
     }
     
@@ -682,11 +761,23 @@ function addPointToCharts(d) {
         pushData(dashCharts.pm, 0, d.pm1 || 0);
         pushData(dashCharts.pm, 1, d.pm25 || 0);
         pushData(dashCharts.pm, 2, d.pm10 || 0);
+        padIntegerScale(dashCharts.pm, 'y_pm', dashCharts.pm.data.datasets.map(ds => ds.data));
         dashCharts.pm.update('none');
+    }
+    if (dashCharts.rssi) {
+        pushData(dashCharts.rssi, 0, d.rssi);
+        padIntegerScale(dashCharts.rssi, 'y', [dashCharts.rssi.data.datasets[0].data]);
+        dashCharts.rssi.update('none');
+    }
+    if (dashCharts.snr) {
+        pushData(dashCharts.snr, 0, d.snr);
+        padIntegerScale(dashCharts.snr, 'y', [dashCharts.snr.data.datasets[0].data]);
+        dashCharts.snr.update('none');
     }
     
     if (dashCharts.co && d.co !== undefined) {
         pushData(dashCharts.co, 0, d.co);
+        padIntegerScale(dashCharts.co, 'y', [dashCharts.co.data.datasets[0].data], true);
         dashCharts.co.update('none');
     }
     
@@ -694,10 +785,12 @@ function addPointToCharts(d) {
     
     if (dashCharts.volt) {
         pushData(dashCharts.volt, 0, d.v);
+        padIntegerScale(dashCharts.volt, 'y', [dashCharts.volt.data.datasets[0].data]);
         dashCharts.volt.update('none');
     }
     if (dashCharts.curr) {
         pushData(dashCharts.curr, 0, d.i * 1000);
+        padIntegerScale(dashCharts.curr, 'y', [dashCharts.curr.data.datasets[0].data]);
         dashCharts.curr.update('none');
     }
 }
@@ -705,7 +798,7 @@ setInterval(async () => {
     const di = document.getElementById('date-picker');
     const t = getLocalDate();
     if (!di || di.value === t) {
-        const d = await fetchDataByDate(t);
+        const d = await fetchDataByDate(t, currentNodeId);
         updateCards(d);
         if (document.getElementById('chart-env')) renderCharts(d);
     }
@@ -730,8 +823,14 @@ async function loadNodeMenu() {
 
     select.disabled = true;
 
+    if (!select.dataset.bound) {
+        select.addEventListener('change', (e) => onNodeChange(e.target.value));
+        select.dataset.bound = '1';
+    }
+
     try {
-        const res = await authFetch('/api/nodes');
+        const res = await authFetch(API + '/api/nodes');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const nodes = await res.json();
 
         if (!Array.isArray(nodes) || nodes.length === 0) {
@@ -741,15 +840,16 @@ async function loadNodeMenu() {
 
         select.innerHTML = '';
         nodes.forEach(n => {
+            const nid = pad3(n.id);
             const opt = document.createElement('option');
-            opt.value = n.id;
-            opt.textContent = n.name;
-            if (n.id === currentNodeId) opt.selected = true;
+            opt.value = nid;
+            opt.textContent = n.name || `Node ${nid}`;
+            if (nid === currentNodeId) opt.selected = true;
             select.appendChild(opt);
         });
 
-        if (!nodes.some(n => n.id === currentNodeId)) {
-            currentNodeId = nodes[0].id;
+        if (!nodes.some(n => pad3(n.id) === currentNodeId)) {
+            currentNodeId = pad3(nodes[0].id);
             select.value = currentNodeId;
         }
     } catch (err) {
@@ -761,6 +861,7 @@ async function loadNodeMenu() {
 }
 // ===== Khi người dùng đổi node =====
 function onNodeChange(newNodeId) {
+    if (!newNodeId) return;
     currentNodeId = pad3(newNodeId);
     localStorage.setItem('selected_node', currentNodeId); // dùng đúng key cũ
 
@@ -768,13 +869,26 @@ function onNodeChange(newNodeId) {
     url.searchParams.set('node', currentNodeId);
     window.history.replaceState({}, '', url);
 
-    loadDashboardData();
+    const di = document.getElementById('date-picker');
+    const today = getLocalDate();
+    if (di && di.value) {
+        loadByDate();
+    } else {
+        loadDashboardData();
+        updateAQIFromServer();
+    }
+    if (di && di.value === today) {
+        updateAQIFromServer();
+    }
+    if (isAdmin()) {
+        loadSystemData();
+    }
 }
 
 // ===== Load data của node hiện tại =====
 async function loadDashboardData() {
     try {
-        const res = await authFetch(`/api/data?node_id=${currentNodeId}&limit=100`);
+        const res = await authFetch(API + `/api/data?node_id=${encodeURIComponent(currentNodeId)}&limit=100`);
         const data = await res.json();
 
         updateCards(data);

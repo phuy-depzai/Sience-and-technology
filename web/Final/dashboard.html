@@ -164,6 +164,15 @@
         <canvas id="chart-pm"></canvas>
     </section>
 
+    <section class="chart-container admin-only" style="display:none;">
+        <h2 class="chart-title">RSSI</h2>
+        <canvas id="chart-rssi"></canvas>
+    </section>
+    <section class="chart-container admin-only" style="display:none;">
+        <h2 class="chart-title">SNR</h2>
+        <canvas id="chart-snr"></canvas>
+    </section>
+
     <section class="chart-container">
         <h2 class="chart-title">Mức độ ô nhiễm khí (VOC & NOx)</h2>
         <canvas id="chart-gas"></canvas>
@@ -224,12 +233,12 @@
     </footer>
 
 <!-- Core -->
-<script src="js/core.js?v=20261202-cookie-auth2"></script>
+<script src="js/core.js?v=20261230-nodeid-full"></script>
 <script src="js/nofi.js?v=20261202-cookie-auth2"></script>
 <script src="js/auth-check.js?v=20261202-cookie-auth2"></script>
 
 <!-- Node selector -->
-<script src="js/nodes.js?v=20261202-cookie-auth2"></script>
+<script src="js/nodes.js?v=20261230-nodeid-full"></script>
 
 <!-- Chart library -->
 <script src="js/chart.min.js"></script>
@@ -237,7 +246,7 @@
 
 <script src="js/status.js?v=20261202-cookie-auth2"></script>
 <!-- Dashboard -->
-<script src="js/dash.js?v=20261202-cookie-auth2"></script>
+<script src="js/dash.js?v=20261230-nodeid-full"></script>
 <script src="js/date-picker.js"></script>
 <script>
 function toggleMenu(e) {

@@ -1,4 +1,7 @@
 #include "comm.h"
+
+extern Stream *g_debug;
+#define Serial (*g_debug)
 #include "ps.h"
 
 void uart_read_pass()

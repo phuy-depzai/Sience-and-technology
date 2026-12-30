@@ -79,19 +79,29 @@ async function loadNodes() {
     if (!box) return;
     box.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-muted);">Đang tải...</div>';
     try {
-        const [nr, dr] = await Promise.all([authFetch(API + '/api/nodes'), authFetch(API + '/api/data')]);
+        const nr = await authFetch(API + '/api/nodes');
         const nodes = await nr.json();
-        const data = await dr.json();
         if (!nodes || !nodes.length) { box.innerHTML = '<div style="padding:20px; text-align:center; color:var(--text-muted);">Chưa có node nào.</div>'; return; }
-        
-        const lastData = (data && data.length) ? data[data.length - 1] : null;
-        const lastMs = lastData ? tsToMs(lastData.ts) : 0;
-        const diffMin = lastMs ? Math.floor((Date.now() - lastMs) / 60000) : 99999;
-        const status = diffMin < 15 ? 'working' : diffMin < 60 ? 'delayed' : 'offline';
-        
-        // ĐÃ XÓA THẺ <div class="node-last">...</div> Ở ĐÂY
-        box.innerHTML = nodes.map(n => `<div class="node-row"><div class="node-info"><div class="node-name">${escapeHTML(n.name || n.id || 'Node')}</div><div class="node-meta">${(n.lat||0).toFixed(4)}, ${(n.lng||0).toFixed(4)}</div></div><div class="node-status"><span class="status-dot ${status}"></span><span class="status-label ${status}">${status}</span></div><button class="node-delete" onclick="deleteNode('${n.id}', '${(n.name || n.id).replace(/'/g, "\\'")}')" title="Xóa node">🗑️</button></div>`).join('');
-       
+
+        const statuses = await Promise.all(nodes.map(async (n) => {
+            const nid = String(n.id || n.node_id || '').padStart(3, '0');
+            try {
+                const dr = await authFetch(API + '/api/data?node_id=' + encodeURIComponent(nid) + '&limit=1');
+                const rows = await dr.json();
+                const lastData = (Array.isArray(rows) && rows.length) ? rows[rows.length - 1] : null;
+                const lastMs = lastData ? tsToMs(lastData.ts) : 0;
+                const diffMin = lastMs ? Math.floor((Date.now() - lastMs) / 60000) : 99999;
+                return diffMin < 15 ? 'working' : diffMin < 60 ? 'delayed' : 'offline';
+            } catch (_) {
+                return 'offline';
+            }
+        }));
+
+        box.innerHTML = nodes.map((n, idx) => {
+            const status = statuses[idx];
+            const safeName = (n.name || n.id || 'Node').replace(/'/g, "\\'");
+            return `<div class="node-row"><div class="node-info"><div class="node-name">${escapeHTML(n.name || n.id || 'Node')}</div><div class="node-meta">${(n.lat||0).toFixed(4)}, ${(n.lng||0).toFixed(4)}</div></div><div class="node-status"><span class="status-dot ${status}"></span><span class="status-label ${status}">${status}</span></div><button class="node-delete" onclick="deleteNode('${n.id}', '${safeName}')" title="Xóa node">🗑️</button></div>`;
+        }).join('');
     } catch(e) { box.innerHTML = '<div style="color:#f85149; padding:20px;">Lỗi load node: ' + e.message + '</div>'; }
 }
 

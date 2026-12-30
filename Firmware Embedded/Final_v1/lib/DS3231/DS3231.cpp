@@ -27,25 +27,60 @@ uint8_t DS3231::decToBcd(uint8_t val)
 
 bool DS3231::getTime(RTC_Time *time)
 {
+    if (time == nullptr) return false;
+
     uint8_t reg = 0x00;
     if(!writeBytes(address, &reg, 1)) return false;
 
-    uint8_t data[7];
+    uint8_t data[7] = {};
     if(!readBytes(address, data, 7)) return false;
 
-    time->sec   = bcdToDec(data[0] & 0x7F);
-    time->min   = bcdToDec(data[1]);
-    time->hour  = bcdToDec(data[2] & 0x3F);
-    time->day   = bcdToDec(data[3]);
-    time->date  = bcdToDec(data[4]);
-    time->month = bcdToDec(data[5] & 0x1F);
-    time->year  = bcdToDec(data[6]);
+    // Reject malformed BCD instead of turning bus errors/garbage into a
+    // plausible but incorrect timestamp.
+    const auto valid_bcd = [](uint8_t value) {
+        return (value & 0x0F) <= 9 && ((value >> 4) & 0x0F) <= 9;
+    };
+    if (!valid_bcd(data[0] & 0x7F) || !valid_bcd(data[1] & 0x7F) ||
+        !valid_bcd(data[3] & 0x07) || !valid_bcd(data[4] & 0x3F) ||
+        !valid_bcd(data[5] & 0x1F) || !valid_bcd(data[6])) return false;
+
+    uint8_t hour;
+    if (data[2] & 0x40) { // 12-hour mode
+        const uint8_t hour12 = bcdToDec(data[2] & 0x1F);
+        if (hour12 < 1 || hour12 > 12) return false;
+        hour = (hour12 % 12) + ((data[2] & 0x20) ? 12 : 0);
+    } else {
+        if (!valid_bcd(data[2] & 0x3F)) return false;
+        hour = bcdToDec(data[2] & 0x3F);
+    }
+
+    const uint8_t sec = bcdToDec(data[0] & 0x7F);
+    const uint8_t min = bcdToDec(data[1] & 0x7F);
+    const uint8_t day = bcdToDec(data[3] & 0x07);
+    const uint8_t date = bcdToDec(data[4] & 0x3F);
+    const uint8_t month = bcdToDec(data[5] & 0x1F);
+    const uint8_t year = bcdToDec(data[6]);
+    if (sec > 59 || min > 59 || hour > 23 || day < 1 || day > 7 ||
+        date < 1 || date > 31 || month < 1 || month > 12 || year > 99)
+        return false;
+
+    time->sec = sec;
+    time->min = min;
+    time->hour = hour;
+    time->day = day;
+    time->date = date;
+    time->month = month;
+    time->year = year;
 
     return true;
 }
 
 bool DS3231::setTime(RTC_Time time)
 {
+    if (time.sec > 59 || time.min > 59 || time.hour > 23 ||
+        time.day < 1 || time.day > 7 || time.date < 1 || time.date > 31 ||
+        time.month < 1 || time.month > 12 || time.year > 99) return false;
+
     uint8_t data[8];
     data[0] = 0x00;
     data[1] = decToBcd(time.sec);

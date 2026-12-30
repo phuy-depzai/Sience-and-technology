@@ -42,6 +42,11 @@ struct NullSerial {
 
 #define NODE_ID  "001"
 
+// Set to 1 only for the first flash to initialize the DS3231 from build time.
+// Change back to 0 before the next flash/reset, or the RTC will be reset
+// to this firmware's build timestamp every time the node boots.
+#define RTC_SET_FROM_BUILD_TIME 1
+
 #define LED_PIN       PC13
 #define PMS_PIN       PB13
 #define LOCK_PIN      PB14
@@ -53,6 +58,10 @@ struct NullSerial {
 #define NTC3_PIN      PB0
 
 #define T_SCAN          30000
+#define FAN_BLOW_MIN_MS  5000
+#define FAN_BLOW_MAX_MS  T_SCAN
+#define FAN_VOLT_MIN     4.0f
+#define FAN_VOLT_MAX     5.0f
 #define T_CYCLE         300
 #define N_SAMPLE        450
 #define TARGET_SAMPLES  423
@@ -298,6 +307,14 @@ static void fan_sensor_off() { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RES
 static void pms_on()         { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_13, GPIO_PIN_SET); }
 static void pms_off()        { HAL_GPIO_WritePin(GPIOB, GPIO_PIN_13, GPIO_PIN_RESET); }
 
+// Giảm thời gian blow khi điện áp rail thấp: 4.0V -> 5s, 5.0V+ -> tối đa 30s.
+static uint32_t fan_blow_time_ms(float voltage) {
+    if (isnan(voltage) || voltage <= 0.0f || voltage >= FAN_VOLT_MAX) return FAN_BLOW_MAX_MS;
+    if (voltage <= FAN_VOLT_MIN) return FAN_BLOW_MIN_MS;
+    const float ratio = (voltage - FAN_VOLT_MIN) / (FAN_VOLT_MAX - FAN_VOLT_MIN);
+    return FAN_BLOW_MIN_MS + (uint32_t)(ratio * (FAN_BLOW_MAX_MS - FAN_BLOW_MIN_MS));
+}
+
 // ================= FILTER =================
 static float median9(float *arr) {
     float t[9];
@@ -318,7 +335,7 @@ static float filter_pipeline(float *raw, int n) {
 }
 
 // ================= SCAN PHASE =================
-static void scan_phase(uint32_t window_ms, float *maxv, float *minv, float *maxi, float *mini) {
+static void scan_phase(uint32_t window_ms, uint32_t fan_ms, float *maxv, float *minv, float *maxi, float *mini) {
     uint32_t start = millis();
     uint32_t last_ina = start;
     bool sgp_cond_started = false;
@@ -345,6 +362,7 @@ static void scan_phase(uint32_t window_ms, float *maxv, float *minv, float *maxi
                 if (i < *mini) *mini = i;
             }
         }
+        if (millis() - start >= fan_ms) fan_sensor_off();
         // Keep sensor UART parsers serviced while fans run.
         pms.poll();
         pms.hasNew();
@@ -568,13 +586,14 @@ static SensorData read_sensor_window(float *maxv, float *minv, float *maxi, floa
 
 // ================= RTC =================
 static uint32_t now_sec() {
-    RTC_Time t;
-    rtc.getTime(&t);
-    if (t.hour > 23 || t.min > 59 || t.sec > 59) {
-        DBG.println("[RTC] Invalid, recover...");
+    RTC_Time t = {};
+    if (!rtc.getTime(&t)) {
+        DBG.println("[RTC] Read/BCD invalid, recover...");
         i2c_recover();
-        rtc.getTime(&t);
-        if (t.hour > 23 || t.min > 59 || t.sec > 59) return 0xFFFFFFFF;
+        if (!rtc.begin() || !rtc.getTime(&t)) {
+            DBG.println("[RTC] Read failed after recovery");
+            return 0xFFFFFFFF;
+        }
     }
     return (uint32_t)t.hour * 3600 + (uint32_t)t.min * 60 + t.sec;
 }
@@ -776,6 +795,32 @@ void setup() {
     sht.begin();
     ina226_init();
     rtc.begin();
+#if RTC_SET_FROM_BUILD_TIME
+    {
+        const char *date = __DATE__; // "Mmm dd yyyy"
+        const char *time = __TIME__; // "hh:mm:ss"
+        const char *months = "JanFebMarAprMayJunJulAugSepOctNovDec";
+        uint8_t month = 1;
+        for (uint8_t i = 0; i < 12; ++i) {
+            if (date[0] == months[i * 3] && date[1] == months[i * 3 + 1] &&
+                date[2] == months[i * 3 + 2]) {
+                month = i + 1;
+                break;
+            }
+        }
+        RTC_Time build_time = {};
+        build_time.sec = (time[6] - '0') * 10 + (time[7] - '0');
+        build_time.min = (time[3] - '0') * 10 + (time[4] - '0');
+        build_time.hour = (time[0] - '0') * 10 + (time[1] - '0');
+        build_time.day = 1; // Weekday is not used by node scheduling.
+        build_time.date = (date[4] == ' ') ? date[5] - '0'
+                                           : (date[4] - '0') * 10 + date[5] - '0';
+        build_time.month = month;
+        build_time.year = (date[9] - '0') * 10 + (date[10] - '0');
+        if (rtc.setTime(build_time)) DBG.println("[RTC] Set from build timestamp");
+        else DBG.println("[RTC] Failed to set build timestamp");
+    }
+#endif
     pms.begin();
 
     if (dps.begin_I2C(0x77)) {
@@ -847,9 +892,13 @@ void loop() {
 
     led_blink(2);
     float maxv = 0, minv = 999, maxi = 0, mini = 999;
+    const float fan_voltage = ina226_vbus();
+    const uint32_t fan_ms = fan_blow_time_ms(fan_voltage);
+    DBG.print("[FAN] Vbus="); DBG.print(fan_voltage, 2);
+    DBG.print("V, blow="); DBG.print(fan_ms / 1000); DBG.println("s");
     fan_sensor_on();
     pms_on();
-    scan_phase(T_SCAN, &maxv, &minv, &maxi, &mini);
+    scan_phase(T_SCAN, fan_ms, &maxv, &minv, &maxi, &mini);
     fan_sensor_off();
     check_i2c_health("PRE-MEAS");
 

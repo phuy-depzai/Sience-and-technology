@@ -10,11 +10,11 @@ function checkTermsAgreement() {
     }
     return true;
 }
-async function fetchDataByDate(dateStr) {
+async function fetchDataByDate(dateStr, nodeId = '') {
     try {
-        const r = await authFetch(
-            API + '/api/data-by-date?date=' + dateStr
-        );
+        let url = API + '/api/data-by-date?date=' + encodeURIComponent(dateStr);
+        if (nodeId) url += '&node_id=' + encodeURIComponent(nodeId);
+        const r = await authFetch(url);
         return await r.json();
     } catch (e) {
         console.error('API-by-date fail:', e);

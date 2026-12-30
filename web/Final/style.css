@@ -3735,11 +3735,7 @@ div:has(> .db-table-wrapper) {
 .node-selector label {
   font-weight: 600;
   font-size: 14px;
-  color: #333;
-}
-
-.select-wrapper {
-  position: relative;
+  color: var(--text);
 }
 
 .select-wrapper {
@@ -3761,22 +3757,22 @@ div:has(> .db-table-wrapper) {
   pointer-events: none;
 }
 
-/* Khi focus/hover đổi màu mũi tên (tùy chọn) */
-#node-select:hover + .select-wrapper::after,
-#node-select:focus + .select-wrapper::after {
+/* Khi focus/hover đổi màu mũi tên */
+.select-wrapper:hover::after,
+.select-wrapper:focus-within::after {
   border-top-color: #388E3C;
 }
 #node-select {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-color: #fff;
+  background-color: var(--bg-card);
   border: 2px solid #4CAF50;
   border-radius: 8px;
   padding: 8px 32px 8px 14px;
   font-size: 14px;
   font-weight: 500;
-  color: #2e2e2e;
+  color: var(--text);
   cursor: pointer;
   min-width: 140px;
   transition: border-color 0.2s, box-shadow 0.2s;
@@ -3821,21 +3817,11 @@ div:has(> .db-table-wrapper) {
     background: #1a1a1a;
     border-bottom-color: #4CAF50;
   }
-  .dashboard-header__title,
-  .node-selector label {
+  .dashboard-header__title {
     color: #f0f0f0;
   }
   .dashboard-header__subtitle {
     color: #aaa;
-  }
-  #node-select {
-    background-color: #1e1e1e;
-    color: #f0f0f0;
-    border-color: #4CAF50;
-  }
-  #node-select:hover,
-  #node-select:focus {
-    border-color: #66BB6A;
   }
 }
 .note-box {

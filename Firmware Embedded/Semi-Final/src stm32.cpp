@@ -17,6 +17,7 @@
 #define LED_A      PA8
 #define LED_B      PB14
 #define FAN_PIN    PB0
+#define MAINT_TRIGGER_PIN PB9   // Active LOW: force maintenance mode
 #define PCF_ADDR   0x20
 
 // ================= TIMING =================
@@ -29,6 +30,11 @@
 
 // ================= SAMPLES =================
 #define N_SAMPLE   450
+
+Stream *g_uart0 = &Serial;
+Stream *g_debug = g_uart0;
+#define DBG (*g_debug)
+#define Serial DBG
 
 // ================= KẾT QUẢ SCAN =================
 #define RES_NONE    0
@@ -49,7 +55,7 @@ static void exti_pa0_init()
     HAL_NVIC_SetPriority(EXTI0_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
-    Serial.println("[EXTI] PA0 ready");
+    DBG.println("[EXTI] PA0 ready");
 }
 
 
@@ -322,6 +328,9 @@ void setup()
     Serial.begin(115200);
     Serial1.begin(115200);
 
+    pinMode(MAINT_TRIGGER_PIN, INPUT_PULLUP);
+    if(digitalRead(MAINT_TRIGGER_PIN) == LOW) g_debug = &Serial1;
+
     delay(500);
 
     pinMode(LED_SCAN, OUTPUT);
@@ -355,6 +364,16 @@ void setup()
 // ================= LOOP =================
 void loop()
 {
+    if(digitalRead(MAINT_TRIGGER_PIN) == LOW)
+    {
+        g_debug = &Serial1;
+        DBG.println("[MAINT] Trigger PB9 active -> debug on UART1");
+        maintenance('M');
+        g_debug = g_uart0;
+        return;
+    }
+
+    g_debug = g_uart0;
     uint32_t t_wake = now_sec();
     Serial.println();
     Serial.println("=== CYCLE START ===");
@@ -379,7 +398,10 @@ void loop()
         delay(2000);
         digitalWrite((lv == 'A') ? LED_A : LED_B, LOW);
 
+        g_debug = &Serial1;
+        DBG.println("[MAINT] Pass accepted -> debug on UART1");
         maintenance(lv);
+        g_debug = g_uart0;
 
         ps_set_used(lv, 1);
         if(lv == 'A') Serial1.println("{\"useda\":1}");

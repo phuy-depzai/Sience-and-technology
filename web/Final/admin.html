@@ -195,8 +195,13 @@
         <div class="form-fields">
             <div class="field"><label>T (°C)<span class="hint">-10 to 60</span></label><input id="dbg-t" type="number" step="0.01" oninput="validateField('t')"><span class="err" id="err-t"></span></div>
             <div class="field"><label>H (%)<span class="hint">0 to 100</span></label><input id="dbg-h" type="number" step="0.01" oninput="validateField('h')"><span class="err" id="err-h"></span></div>
+            <div class="field"><label>Áp suất (hPa)<span class="hint">300 to 1200</span></label><input id="dbg-p" type="number" step="0.1" oninput="validateField('p')"><span class="err" id="err-p"></span></div>
             <div class="field"><label>V (V)<span class="hint">1.5 to 5.0</span></label><input id="dbg-v" type="number" step="0.001" oninput="validateField('v')"><span class="err" id="err-v"></span></div>
             <div class="field"><label>I (A)<span class="hint">-1.0 to 2.0</span></label><input id="dbg-i" type="number" step="0.001" oninput="validateField('i')"><span class="err" id="err-i"></span></div>
+            <div class="field"><label>Max V (V)<span class="hint">0 to 6</span></label><input id="dbg-maxv" type="number" step="0.001" oninput="validateField('maxv')"><span class="err" id="err-maxv"></span></div>
+            <div class="field"><label>Min V (V)<span class="hint">0 to 6</span></label><input id="dbg-minv" type="number" step="0.001" oninput="validateField('minv')"><span class="err" id="err-minv"></span></div>
+            <div class="field"><label>Max I (A)<span class="hint">0 to 2</span></label><input id="dbg-maxi" type="number" step="0.001" oninput="validateField('maxi')"><span class="err" id="err-maxi"></span></div>
+            <div class="field"><label>Min I (A)<span class="hint">0 to 2</span></label><input id="dbg-mini" type="number" step="0.001" oninput="validateField('mini')"><span class="err" id="err-mini"></span></div>
             <div class="field"><label>PM1.0<span class="hint">0 to 500</span></label><input id="dbg-pm1" type="number" oninput="validateField('pm1')"><span class="err" id="err-pm1"></span></div>
             <div class="field"><label>PM2.5<span class="hint">0 to 500</span></label><input id="dbg-pm25" type="number" oninput="validateField('pm25')"><span class="err" id="err-pm25"></span></div>
             <div class="field"><label>PM10<span class="hint">0 to 1000</span></label><input id="dbg-pm10" type="number" oninput="validateField('pm10')"><span class="err" id="err-pm10"></span></div>
@@ -206,6 +211,8 @@
             <div class="field"><label>NOx<span class="hint">0 to 65535</span></label><input id="dbg-nox" type="number" oninput="validateField('nox')"><span class="err" id="err-nox"></span></div>
             <div class="field"><label>VOC %<span class="hint">0 to 999</span></label><input id="dbg-voc_pct" type="number" step="0.1" oninput="validateField('voc_pct')"><span class="err" id="err-voc_pct"></span></div>
             <div class="field"><label>NOx %<span class="hint">0 to 999</span></label><input id="dbg-nox_pct" type="number" step="0.1" oninput="validateField('nox_pct')"><span class="err" id="err-nox_pct"></span></div>
+            <div class="field"><label>RSSI (dBm)<span class="hint">-160 to 0</span></label><input id="dbg-rssi" type="number" step="1" oninput="validateField('rssi')"><span class="err" id="err-rssi"></span></div>
+            <div class="field"><label>SNR (dB)<span class="hint">-30 to 30</span></label><input id="dbg-snr" type="number" step="0.1" oninput="validateField('snr')"><span class="err" id="err-snr"></span></div>
             </div>
             <div class="field full"><label>Loại test </label>
 
@@ -313,6 +320,15 @@
     <section class="chart-container">
         <h2 class="chart-title">Bụi mịn</h2>
         <canvas id="chart-pm"></canvas>
+    </section>
+
+    <section class="chart-container">
+        <h2 class="chart-title">RSSI</h2>
+        <canvas id="chart-rssi"></canvas>
+    </section>
+    <section class="chart-container">
+        <h2 class="chart-title">SNR</h2>
+        <canvas id="chart-snr"></canvas>
     </section>
 
     <section class="chart-container">
@@ -741,7 +757,7 @@
 
 
 <!-- Admin modules -->
-<script src="js/nodes.js?v=20261202-cookie-auth2"></script>
+<script src="js/nodes.js?v=20261230-nodeid-full"></script>
 <script src="js/status.js?v=20261202-cookie-auth2"></script>
 <script src="js/dash.js?v=20261202-cookie-auth2"></script>
 <script src="js/debug.js?v=20261202-cookie-auth2"></script>

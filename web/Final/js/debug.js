@@ -1,9 +1,14 @@
-const DEBUG_FIELDS = ['t','h','v','i','pm1','pm25','pm10','co','voc','nox','voc_pct','nox_pct'];
+const DEBUG_FIELDS = ['t','h','p','v','i','maxv','minv','maxi','mini','pm1','pm25','pm10','co','voc','nox','voc_pct','nox_pct','rssi','snr'];
 const FIELD_RULES = {
     t:     { min: -10, max: 60,   label: 'Nhiệt độ' },
     h:     { min: 0,   max: 100,  label: 'Độ ẩm' },
+    p:     { min: 300, max: 1200, label: 'Áp suất' },
     v:     { min: 1.5, max: 5.0,  label: 'Điện áp' },
     i:     { min: -1,  max: 2.0,  label: 'Dòng điện' },
+    maxv:  { min: 0,   max: 6,    label: 'Max V' },
+    minv:  { min: 0,   max: 6,    label: 'Min V' },
+    maxi:  { min: 0,   max: 2,    label: 'Max I' },
+    mini:  { min: 0,   max: 2,    label: 'Min I' },
     pm1:   { min: 0,   max: 500,  label: 'PM1.0' },
     pm25:  { min: 0,   max: 500,  label: 'PM2.5' },
     pm10:  { min: 0,   max: 1000, label: 'PM10' },
@@ -11,7 +16,9 @@ const FIELD_RULES = {
     voc:   { min: 0,   max: 65535,label: 'VOC' },
     nox:   { min: 0,   max: 65535,label: 'NOx' },
     voc_pct: { min: 0, max: 999,  label: 'VOC %' },
-    nox_pct: { min: 0, max: 999,  label: 'NOx %' }
+    nox_pct: { min: 0, max: 999,  label: 'NOx %' },
+    rssi:  { min: -160, max: 0,   label: 'RSSI' },
+    snr:   { min: -30,  max: 30,  label: 'SNR' }
 };
 const debugCharts = { env: null, volt: null, curr: null, pm: null, gas: null, co: null, minmax: null };
 let debugData = [];
@@ -25,6 +32,23 @@ let editingId = null;
 let selectedRows = new Set();
 let dbgChartEnv = null, dbgChartPm = null, dbgChartGas = null, dbgChartCo = null, dbgChartPower = null;
 let presetsList = [];
+const DEBUG_PRESET_DEFAULTS = {
+    t: 25, h: 60, p: 1013, v: 3.3, i: 0.08,
+    maxv: 3.3, minv: 3.2, maxi: 0.1, mini: 0.05,
+    pm1: 5, pm25: 10, pm10: 15, co: 0.5, voc: 30000, nox: 17200,
+    voc_pct: 100, nox_pct: 100, rssi: -90, snr: 8
+};
+
+function collectDebugPresetValues() {
+    const values = { ...DEBUG_PRESET_DEFAULTS };
+    DEBUG_FIELDS.forEach(f => {
+        const el = document.getElementById('dbg-' + f);
+        if (el && el.value.trim() !== '') values[f] = parseFloat(el.value);
+    });
+    const sgp = document.getElementById('dbg-sgp');
+    values.sgp_ok = sgp ? (parseInt(sgp.value, 10) || 0) : 0;
+    return values;
+}
 
 function validateField(name) {
     const rule = FIELD_RULES[name];
@@ -181,7 +205,8 @@ function loadPreset() {
     const preset = presetsList.find(p => String(p.id) === sel.value);
     if (!preset) return;
     try {
-        const vals = JSON.parse(preset.values_json);
+        resetDebugForm();
+        const vals = { ...DEBUG_PRESET_DEFAULTS, ...JSON.parse(preset.values_json) };
         DEBUG_FIELDS.forEach(f => { const el = document.getElementById('dbg-' + f); if (el && vals[f] !== undefined) el.value = vals[f]; });
         const sgp = document.getElementById('dbg-sgp'); if (sgp && vals.sgp_ok !== undefined) sgp.value = vals.sgp_ok;
         const note = document.getElementById('dbg-note');
@@ -195,9 +220,7 @@ async function savePreset() {
     const name = prompt('Tên preset mới:');
     if (!name || !name.trim()) return;
     const desc = prompt('Mô tả (tùy chọn):') || '';
-    const vals = {};
-    DEBUG_FIELDS.forEach(f => { const el = document.getElementById('dbg-' + f); if (el && el.value.trim() !== '') vals[f] = parseFloat(el.value); });
-    const sgp = document.getElementById('dbg-sgp'); if (sgp) vals.sgp_ok = parseInt(sgp.value) || 0;
+    const vals = collectDebugPresetValues();
     try {
         const r = await authFetch(API + '/api/debug/presets', {
             method: 'POST',
@@ -216,9 +239,7 @@ async function updateCurrentPreset() {
     const preset = presetsList.find(p => String(p.id) === sel.value);
     if (!preset) return;
     if (!(await customConfirm('Cập nhật preset "' + preset.name + '" bằng giá trị form hiện tại?'))) return;
-    const vals = {};
-    DEBUG_FIELDS.forEach(f => { const el = document.getElementById('dbg-' + f); if (el && el.value.trim() !== '') vals[f] = parseFloat(el.value); });
-    const sgp = document.getElementById('dbg-sgp'); if (sgp) vals.sgp_ok = parseInt(sgp.value) || 0;
+    const vals = collectDebugPresetValues();
     try {
         const r = await authFetch(API + '/api/debug/presets/' + preset.id, {
             method: 'PUT',

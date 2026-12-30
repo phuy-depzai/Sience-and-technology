@@ -17,6 +17,7 @@
 // ================= PIN =================
 #define FAN_PIN    PA5      // MOSFET quạt × 3 (chỉ 30s đầu)
 #define PMS_PIN    PB13     // MOSFET PMS7003 (cả cycle)
+#define MAINT_TRIGGER_PIN PB9 // Active LOW: force maintenance mode
 #define LED_A      PA8
 #define LED_B      PB14
 #define PCF_ADDR   0x20
@@ -31,6 +32,11 @@
 
 // ================= SAMPLES =================
 #define N_SAMPLE   450
+
+Stream *g_uart0 = &Serial;
+Stream *g_debug = g_uart0;
+#define DBG (*g_debug)
+#define Serial DBG
 
 // ================= KẾT QUẢ SCAN =================
 #define RES_NONE    0
@@ -51,7 +57,7 @@ static void exti_pa0_init()
     HAL_NVIC_SetPriority(EXTI0_IRQn, 0, 0);
     HAL_NVIC_EnableIRQ(EXTI0_IRQn);
 
-    Serial.println("[EXTI] PA0 ready");
+    DBG.println("[EXTI] PA0 ready");
 }
 
 // ================= I2C WRAPPERS =================
@@ -422,6 +428,9 @@ void setup()
     Serial.begin(115200);
     Serial1.begin(115200);
 
+    pinMode(MAINT_TRIGGER_PIN, INPUT_PULLUP);
+    if(digitalRead(MAINT_TRIGGER_PIN) == LOW) g_debug = &Serial1;
+
     delay(500);
 
     pinMode(FAN_PIN, OUTPUT);
@@ -490,6 +499,16 @@ void setup()
 // ================= LOOP =================
 void loop()
 {
+    if(digitalRead(MAINT_TRIGGER_PIN) == LOW)
+    {
+        g_debug = &Serial1;
+        DBG.println("[MAINT] Trigger PB9 active -> debug on UART1");
+        maintenance('M');
+        g_debug = g_uart0;
+        return;
+    }
+
+    g_debug = g_uart0;
     Serial.println();
     Serial.println("=== CYCLE START ===");
 
@@ -515,7 +534,10 @@ void loop()
         delay(2000);
         digitalWrite((lv == 'A') ? LED_A : LED_B, LOW);
 
+        g_debug = &Serial1;
+        DBG.println("[MAINT] Pass accepted -> debug on UART1");
         maintenance(lv);
+        g_debug = g_uart0;
 
         ps_set_used(lv, 1);
         if(lv == 'A') Serial1.println("{\"useda\":1}");
