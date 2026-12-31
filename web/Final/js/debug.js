@@ -25,7 +25,7 @@ let debugData = [];
 let debugPage = 1;
 let debugTotal = 0;
 let debugTotalPages = 1;
-const DEBUG_LIMIT = 1000;
+const DEBUG_LIMIT = 150;
 
 let debugFiltered = [];
 let editingId = null;
@@ -98,7 +98,14 @@ async function loadDebugData(page) {
     tbody.innerHTML = '<tr><td colspan="20" style="text-align:center; padding:20px; color:var(--text-muted);">Đang tải...</td></tr>';
     try {
         const r = await authFetch(API + '/api/debug/data?page=' + debugPage + '&limit=' + DEBUG_LIMIT);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) {
+            if (r.status === 429) {
+                const retryAfter = Number(r.headers.get('Retry-After')) || 30;
+                customNotify('Server đang giới hạn yêu cầu. Thử lại sau ' + retryAfter + ' giây.', 'warn', 5000);
+                setTimeout(() => loadDebugData(debugPage), Math.max(1, retryAfter) * 1000);
+            }
+            throw new Error('HTTP ' + r.status);
+        }
         const resp = await r.json();
         if (Array.isArray(resp)) {
             debugData = resp;
@@ -115,7 +122,7 @@ async function loadDebugData(page) {
         renderDebugDashboard(debugData);
         renderDebugPagination();
     } catch(e) {
-        tbody.innerHTML = '<tr><td colspan="20" style="text-align:center; padding:20px; color:#f85149;">Lỗi: ' + e.message + '</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="20" style="text-align:center; padding:20px; color:#f85149;">Lỗi: ' + escapeHTML(e.message) + '</td></tr>';
         console.error('[DEBUG]', e);
     }
 }
@@ -282,7 +289,7 @@ async function openCloneDialog() {
         sensorCache = await r.json();
         sensorCache = sensorCache.slice().reverse();
         renderSensorList(sensorCache);
-    } catch(e) { list.innerHTML = '<div style="text-align:center; padding:20px; color:#f85149;">Lỗi: ' + e.message + '</div>'; }
+    } catch(e) { list.innerHTML = '<div style="text-align:center; padding:20px; color:#f85149;">Lỗi: ' + escapeHTML(e.message) + '</div>'; }
 }
 
 function closeCloneDialog() { const dlg = document.getElementById('clone-dialog'); if (dlg) dlg.style.display = 'none'; }
