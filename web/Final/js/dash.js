@@ -45,11 +45,9 @@ const PM25_BP = [[0,25,0,50],[25,50,51,100],[50,80,101,150],[80,150,151,200],[15
 const PM10_BP = [[0,50,0,50],[50,150,51,100],[150,250,101,150],[250,350,151,200],[350,430,201,300],[430,600,301,500]];
 const CO_BP = [[0,8.7,0,50],[8.7,26,51,100],[26,39,101,150],[39,52,151,200],[52,79,201,300],[79,131,301,500]];
 function calcAQI(pm25, pm10, co) {
-    return Math.max(
-        calcSubIndex(pm25||0, PM25_BP),
-        calcSubIndex(pm10||0, PM10_BP),
-        calcSubIndex(co||0, CO_BP)
-    );
+    const values = [[pm25, PM25_BP], [pm10, PM10_BP], [co, CO_BP]]
+        .filter(([value]) => value !== null && value !== undefined && Number.isFinite(Number(value)));
+    return values.length ? Math.max(...values.map(([value, bp]) => calcSubIndex(Number(value), bp))) : null;
 }
 // ============================================================
 // AQI TỪ SERVER — Rolling 24h theo QĐ 1459
@@ -64,32 +62,26 @@ async function updateAQIFromServer() {
         const progress = document.getElementById('aqi-progress');
         const meta = document.getElementById('aqi-meta');
 
-        if (!d.aqi) {
-    aqiEl.textContent = '--';
-    aqiEl.style.color = '#8899a6';
-    
-    if (textEl) {
-        textEl.textContent = d.status === 'stale' ? 'Mất kết nối' : 'Đang thu thập';
-        textEl.style.background = d.status === 'stale' ? '#f85149' : '#8899a6';
-        textEl.style.color = '#fff';
-    }
-    
-    if (progress) { 
-        progress.style.strokeDashoffset = 565.48; 
-        progress.style.stroke = d.status === 'stale' ? '#f85149' : '#8899a6'; 
-    }
-    
-    if (meta) {
-        if (d.status === 'stale') {
-            meta.textContent = `⚠ ${d.message || 'Dữ liệu cũ'}`;
-            meta.style.color = '#f85149';
-        } else {
-            meta.textContent = 'Chưa đủ dữ liệu 24h';
-            meta.style.color = '';
+        if (d.aqi == null || d.status === 'collecting') {
+            const stale = d.status === 'stale';
+            const hours = Number.isFinite(Number(d.hours_count)) ? Number(d.hours_count) : 0;
+            aqiEl.textContent = '--';
+            aqiEl.style.color = '#8899a6';
+            if (textEl) {
+                textEl.textContent = stale ? 'Mất kết nối' : `Đang thu thập (${hours}/24h)`;
+                textEl.style.background = stale ? '#f85149' : '#8899a6';
+                textEl.style.color = '#fff';
+            }
+            if (progress) {
+                progress.style.strokeDashoffset = 565.48;
+                progress.style.stroke = stale ? '#f85149' : '#8899a6';
+            }
+            if (meta) {
+                meta.textContent = stale ? `⚠ ${d.message || 'Dữ liệu cũ'}` : 'Chưa đủ dữ liệu hợp lệ để tính AQI';
+                meta.style.color = stale ? '#d29922' : '';
+            }
+            return;
         }
-    }
-    return;
-}
 
         let color = d.aqi <= 50 ? '#4CAF50' : d.aqi <= 100 ? '#FFEB3B' :
                     d.aqi <= 150 ? '#FF9800' : d.aqi <= 200 ? '#F44336' :
@@ -98,7 +90,7 @@ async function updateAQIFromServer() {
         aqiEl.textContent = d.aqi;
         aqiEl.style.color = color;
         if (textEl) {
-            textEl.textContent = d.level;
+            textEl.textContent = d.status === 'nowcast' ? 'AQI giờ (NowCast)' : d.level;
             textEl.style.background = color;
             textEl.style.color = (color === '#FFEB3B') ? '#000' : '#fff';
         }
@@ -113,7 +105,7 @@ async function updateAQIFromServer() {
             if (d.components.pm10_avg != null) parts.push(`PM10 TB24h: ${d.components.pm10_avg.toFixed(1)} µg/m³`);
             if (d.components.co_avg != null) parts.push(`CO TB8h: ${d.components.co_avg.toFixed(2)} ppm`);
             let txt = parts.join(' · ');
-            if (d.status === 'partial') txt += ` (${d.hours_count}/24h ⚠ đang cập nhật)`;
+            if (d.status === 'nowcast') txt = `${d.hours_count}/24h • NowCast` + (txt ? ` · ${txt}` : '');
             meta.textContent = txt;
         }
     } catch(e) { console.error('[AQI]', e); }
@@ -126,7 +118,7 @@ function renderAQIBanner(aqi, level, metaText, idPrefix = '') {
     const meta = $('aqi-meta');
     if (!aqiEl) return;
 
-    if (!aqi) {
+    if (aqi == null) {
         aqiEl.textContent = '--'; aqiEl.style.color = '#8899a6';
         if (textEl) { textEl.textContent = 'Đang thu thập'; textEl.style.background = '#8899a6'; }
         if (progress) { progress.style.strokeDashoffset = 565.48; progress.style.stroke = '#8899a6'; }
@@ -160,20 +152,23 @@ function updateAQIForDate(data, dateStr) {
     }
     const avg = (arr, k) => {
         const v = arr.map(r => r[k]).filter(x => x != null && x > 0 && !isNaN(x));
-        return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0;
+        return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
     };
     const pm25 = avg(data, 'pm25');
     const pm10 = avg(data, 'pm10');
     const co = avg(data, 'co');
-    const aqi = Math.max(calcSubIndex(pm25, PM25_BP), calcSubIndex(pm10, PM10_BP), calcSubIndex(co, CO_BP));
+    const aqi = calcAQI(pm25, pm10, co);
+    if (aqi == null) {
+        renderAQIBanner(null, null, 'Không đủ dữ liệu hợp lệ ngày ' + dateStr);
+        return;
+    }
     const level = aqi <= 50 ? 'Tốt' : aqi <= 100 ? 'Trung bình' :
                   aqi <= 150 ? 'Kém' : aqi <= 200 ? 'Xấu' :
                   aqi <= 300 ? 'Rất xấu' : 'Nguy hại';
-    const parts = [
-        `PM2.5 TB: ${pm25.toFixed(1)} µg/m³`,
-        `PM10 TB: ${pm10.toFixed(1)} µg/m³`,
-        `CO TB: ${co.toFixed(2)} ppm`
-    ];
+    const parts = [];
+    if (pm25 != null) parts.push(`PM2.5 TB: ${pm25.toFixed(1)} µg/m³`);
+    if (pm10 != null) parts.push(`PM10 TB: ${pm10.toFixed(1)} µg/m³`);
+    if (co != null) parts.push(`CO TB: ${co.toFixed(2)} ppm`);
     renderAQIBanner(aqi, level, parts.join(' · ') + ` (ngày ${dateStr}, ${data.length} điểm)`);
 }
 
@@ -224,7 +219,7 @@ function updateCards(data, idPrefix = '', chartCtx = dashCharts, cardPrefix = nu
     animateNumber('pm1', last.pm1, 0);
     animateNumber('pm25', last.pm25, 0);
     animateNumber('pm10', last.pm10, 0);
-    animateNumber('co', last.co, 0);
+    animateNumber('co', last.co, 2);
     animateNumber('voc_pct', last.voc_pct, 0);
     animateNumber('nox_pct', last.nox_pct, 0);
     animateNumber('maxv', last.maxv, 0);
@@ -461,9 +456,8 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
                 label: 'CO (ppm)',
                 data: coPoints,
                 borderColor: (ctx) => makeValueGradient(ctx, 'co', 'y'),
-                backgroundColor: (ctx) => makeValueGradient(ctx, 'co', 'y'),
                 tension: 0.2, pointRadius: 0, borderWidth: 2,
-                fill: true, spanGaps: true
+                fill: false, spanGaps: true
             }]},
             options: (() => {
                 const o = baseOptions('CO (ppm)', '#FF5722');
@@ -638,10 +632,22 @@ async function loadSystemData() {
 // LOAD DATA
 // ============================================================
 async function loadToday() {
+    const nodeIdAtStart = currentNodeId;
+    const requestId = ++dashboardRequestId;
+    if (dashboardAbortController) dashboardAbortController.abort();
+    dashboardAbortController = new AbortController();
     const t = getLocalDate();
     const di = document.getElementById('date-picker');
     if (di) di.value = t;
-    const d = await fetchDataByDate(t, currentNodeId);
+    let d;
+    try {
+        d = await fetchDataByDate(t, nodeIdAtStart, { signal: dashboardAbortController.signal });
+    } catch (e) {
+        if (e.name === 'AbortError') return;
+        customNotify('Không tải được dữ liệu ngày ' + t + ': ' + e.message, 'error');
+        return;
+    }
+    if (requestId !== dashboardRequestId || nodeIdAtStart !== currentNodeId) return;
     updateCards(d);
     renderCharts(d);
     updateAQIFromServer();
@@ -650,43 +656,72 @@ async function loadToday() {
 async function loadByDate() {
     const di = document.getElementById('date-picker');
     if (!di.value) { customNotify('Vui lòng chọn ngày', 'warn'); return; }
-    const d = await fetchDataByDate(di.value, currentNodeId);
+    const nodeIdAtStart = currentNodeId;
+    const requestId = ++dashboardRequestId;
+    if (dashboardAbortController) dashboardAbortController.abort();
+    dashboardAbortController = new AbortController();
+    const dateAtStart = di.value;
+    let d;
+    try {
+        d = await fetchDataByDate(dateAtStart, nodeIdAtStart, { signal: dashboardAbortController.signal });
+    } catch (e) {
+        if (e.name === 'AbortError') return;
+        customNotify('Không tải được dữ liệu ngày ' + dateAtStart + ': ' + e.message, 'error');
+        return;
+    }
+    if (requestId !== dashboardRequestId || nodeIdAtStart !== currentNodeId) return;
     if (!d.length) {
-        customNotify('Không có dữ liệu ngày ' + di.value, 'error');
+        customNotify('Không có dữ liệu ngày ' + dateAtStart, 'error');
         updateCards([]); renderCharts([]);
-        renderAQIBanner(null, null, 'Không có dữ liệu ngày ' + di.value);
+        renderAQIBanner(null, null, 'Không có dữ liệu ngày ' + dateAtStart);
         return;
     }
     updateCards(d); renderCharts(d);
 
     const today = getLocalDate();
-    if (di.value === today) {
+    if (dateAtStart === today) {
         updateAQIFromServer();
     } else {
-        updateAQIForDate(d, di.value);
+        updateAQIForDate(d, dateAtStart);
     }
 
     const u = document.getElementById('updated');
-    if (u) u.textContent = 'Xem ngày ' + di.value + ' (' + d.length + ' điểm)';
+    if (u) u.textContent = 'Xem ngày ' + dateAtStart + ' (' + d.length + ' điểm)';
 }
 // ============================================================
 // WEBSOCKET
 // ============================================================
-let ws = null, wsPingInterval = null;
+let ws = null, wsPingInterval = null, wsGeneration = 0, wsReconnectTimer = null;
 function connectWebSocket() {
+    const generation = ++wsGeneration;
+    if (wsReconnectTimer) { clearTimeout(wsReconnectTimer); wsReconnectTimer = null; }
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) ws.close();
     ws = new WebSocket('wss://airwatch.io.vn/ws/data');
-    ws.onopen = () => { console.log('[WS] connected'); wsPingInterval = setInterval(() => { if (ws.readyState === WebSocket.OPEN) ws.send('ping'); }, 30000); };
+    ws.onopen = () => {
+        if (generation !== wsGeneration) return;
+        console.log('[WS] connected');
+        clearInterval(wsPingInterval);
+        wsPingInterval = setInterval(() => { if (generation === wsGeneration && ws.readyState === WebSocket.OPEN) ws.send('ping'); }, 30000);
+    };
 ws.onmessage = (e) => {
+    if (generation !== wsGeneration) return;
     if (e.data === 'pong') return;
     try {
         const d = JSON.parse(e.data);
         console.log('[WS RECV]', d.node_id, 'currentNodeId:', currentNodeId, d);
         if (d.t === undefined) return;
         if (d.node_id !== undefined && pad3(d.node_id) !== currentNodeId) return;
+        const payloadMs = tsToMs(d.ts || d.recorded_at || d.timestamp || d.node_ts);
+        if (!payloadMs || payloadMs < (ws.lastPayloadMs || 0)) return;
+        ws.lastPayloadMs = payloadMs;
         updateFromWS(d);
     } catch(err) {}
 };
-    ws.onclose = () => { clearInterval(wsPingInterval); setTimeout(connectWebSocket, 3000); };
+    ws.onclose = () => {
+        if (generation !== wsGeneration) return;
+        clearInterval(wsPingInterval);
+        wsReconnectTimer = setTimeout(() => { if (generation === wsGeneration) connectWebSocket(); }, 3000);
+    };
     // Browser logs handshake failures itself; keep reconnecting without duplicating it here.
     ws.onerror = () => {};
 }
@@ -694,17 +729,21 @@ ws.onmessage = (e) => {
 function updateFromWS(d) {
     if (d.t === undefined) return;
     if (d.node_id !== undefined && pad3(d.node_id) !== currentNodeId) return; // bỏ qua nếu không phải node đang xem
+    const payloadMs = tsToMs(d.ts || d.recorded_at || d.timestamp || d.node_ts);
+    if (!payloadMs || payloadMs < (window.__lastLiveDataMs || 0)) return;
+    window.__lastLiveDataMs = payloadMs;
 
     const di = document.getElementById('date-picker'); const t = getLocalDate();
     if (di && di.value !== t) return;
     const integerValue = (value, scale = 1) => Math.round(Number(value) * scale);
-    if (d.t !== undefined) document.getElementById('temp') && (document.getElementById('temp').textContent = integerValue(d.t));
-    if (d.h !== undefined) document.getElementById('hum') && (document.getElementById('hum').textContent = integerValue(d.h));
-    if (d.v !== undefined) document.getElementById('volt') && (document.getElementById('volt').textContent = integerValue(d.v));
-    if (d.i !== undefined) document.getElementById('curr') && (document.getElementById('curr').textContent = integerValue(d.i, 1000));
-    if (d.pm1 !== undefined) document.getElementById('pm1') && (document.getElementById('pm1').textContent = integerValue(d.pm1));
-    if (d.pm25 !== undefined) document.getElementById('pm25') && (document.getElementById('pm25').textContent = integerValue(d.pm25));
-    if (d.pm10 !== undefined) document.getElementById('pm10') && (document.getElementById('pm10').textContent = integerValue(d.pm10));
+    if (d.t != null) document.getElementById('temp') && (document.getElementById('temp').textContent = integerValue(d.t));
+    if (d.h != null) document.getElementById('hum') && (document.getElementById('hum').textContent = integerValue(d.h));
+    if (d.v != null) document.getElementById('volt') && (document.getElementById('volt').textContent = integerValue(d.v));
+    if (d.i != null) document.getElementById('curr') && (document.getElementById('curr').textContent = integerValue(d.i, 1000));
+    if (d.pm1 != null) document.getElementById('pm1') && (document.getElementById('pm1').textContent = integerValue(d.pm1));
+    if (d.pm25 != null) document.getElementById('pm25') && (document.getElementById('pm25').textContent = integerValue(d.pm25));
+    if (d.pm10 != null) document.getElementById('pm10') && (document.getElementById('pm10').textContent = integerValue(d.pm10));
+    if (d.co != null) document.getElementById('co') && (document.getElementById('co').textContent = Number(d.co).toFixed(2));
 
     if (d.voc_pct !== undefined) {
         const el = document.getElementById('voc_pct');
@@ -731,7 +770,8 @@ function updateFromWS(d) {
 }
 
 function addPointToCharts(d) {
-    const now = Date.now();
+    const now = tsToMs(d.ts || d.recorded_at || d.timestamp || d.node_ts);
+    if (!now) return;
     const MAX_GAP = 5 * 60 * 1000; // 5 phút
 
     // Helper push data có check gap
@@ -758,9 +798,9 @@ function addPointToCharts(d) {
     }
     
     if (dashCharts.pm) {
-        pushData(dashCharts.pm, 0, d.pm1 || 0);
-        pushData(dashCharts.pm, 1, d.pm25 || 0);
-        pushData(dashCharts.pm, 2, d.pm10 || 0);
+        pushData(dashCharts.pm, 0, d.pm1 ?? null);
+        pushData(dashCharts.pm, 1, d.pm25 ?? null);
+        pushData(dashCharts.pm, 2, d.pm10 ?? null);
         padIntegerScale(dashCharts.pm, 'y_pm', dashCharts.pm.data.datasets.map(ds => ds.data));
         dashCharts.pm.update('none');
     }
@@ -799,10 +839,16 @@ setInterval(async () => {
     const t = getLocalDate();
     if (!di || di.value === t) {
         const d = await fetchDataByDate(t, currentNodeId);
+        const newest = d.reduce((max, row) => Math.max(max, tsToMs(row.ts || row.recorded_at)), 0);
+        if (newest && newest < (window.__lastLiveDataMs || 0)) return;
+        if (newest) window.__lastLiveDataMs = newest;
         updateCards(d);
         if (document.getElementById('chart-env')) renderCharts(d);
     }
 }, 60000);
+let dashboardRequestId = 0;
+let dashboardAbortController = null;
+let latestLiveDataMs = 0;
 let currentNodeId = pad3(
     new URLSearchParams(location.search).get('node') ||
     localStorage.getItem('selected_node') ||
@@ -864,6 +910,9 @@ function onNodeChange(newNodeId) {
     if (!newNodeId) return;
     currentNodeId = pad3(newNodeId);
     localStorage.setItem('selected_node', currentNodeId); // dùng đúng key cũ
+    dashboardRequestId++;
+    if (dashboardAbortController) dashboardAbortController.abort();
+    clearDashboard();
 
     const url = new URL(window.location);
     url.searchParams.set('node', currentNodeId);
@@ -887,13 +936,22 @@ function onNodeChange(newNodeId) {
 
 // ===== Load data của node hiện tại =====
 async function loadDashboardData() {
+    const nodeIdAtStart = currentNodeId;
+    const requestId = ++dashboardRequestId;
+    if (dashboardAbortController) dashboardAbortController.abort();
+    dashboardAbortController = new AbortController();
     try {
-        const res = await authFetch(API + `/api/data?node_id=${encodeURIComponent(currentNodeId)}&limit=100`);
+        const res = await authFetch(API + `/api/data?node_id=${encodeURIComponent(nodeIdAtStart)}&limit=100`, { signal: dashboardAbortController.signal });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+
+        if (requestId !== dashboardRequestId || nodeIdAtStart !== currentNodeId) return;
 
         updateCards(data);
         renderCharts(data);
     } catch (err) {
+        if (err.name === 'AbortError') return;
+        if (requestId !== dashboardRequestId || nodeIdAtStart !== currentNodeId) return;
         console.error('Lỗi load dữ liệu dashboard:', err);
         updateCards([]);
         renderCharts([]);

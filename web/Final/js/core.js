@@ -10,13 +10,15 @@ function checkTermsAgreement() {
     }
     return true;
 }
-async function fetchDataByDate(dateStr, nodeId = '') {
+async function fetchDataByDate(dateStr, nodeId = '', fetchOptions = {}) {
     try {
         let url = API + '/api/data-by-date?date=' + encodeURIComponent(dateStr);
         if (nodeId) url += '&node_id=' + encodeURIComponent(nodeId);
-        const r = await authFetch(url);
+        const r = await authFetch(url, fetchOptions);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
         return await r.json();
     } catch (e) {
+        if (e.name === 'AbortError') throw e;
         console.error('API-by-date fail:', e);
         return [];
     }

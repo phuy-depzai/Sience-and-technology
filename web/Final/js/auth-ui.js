@@ -184,6 +184,8 @@ function closeQRModal() {
     if (m) m.style.display = 'none';
     document.getElementById('qr-otp').value = '';
     document.getElementById('qr-error').textContent = '';
+    _qrUser = '';
+    _qrPass = '';
 }
 
 async function verifyQRCode() {

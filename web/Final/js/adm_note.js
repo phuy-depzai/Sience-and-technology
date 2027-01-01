@@ -20,7 +20,14 @@ async function loadNotes() {
         if (author) url += 'author=' + encodeURIComponent(author) + '&';
         if (tag) url += 'tag=' + encodeURIComponent(tag);
         const r = await authFetch(url);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) {
+            let detail = '';
+            try {
+                const errorBody = await r.clone().json();
+                detail = errorBody.error || errorBody.message || '';
+            } catch (_) {}
+            throw new Error(detail || ('HTTP ' + r.status));
+        }
         notesData = await r.json();
         notesFiltered = notesData;
         renderNoteList();
@@ -111,7 +118,14 @@ async function submitNote() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body)
         });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) {
+            let detail = '';
+            try {
+                const errorBody = await r.clone().json();
+                detail = errorBody.error || errorBody.message || '';
+            } catch (_) {}
+            throw new Error(detail || ('HTTP ' + r.status));
+        }
         const logged = await logAction(isEdit ? 'note_updated' : 'note_created', 'note#' + (editingNoteId || 'new'), title, 'info');
         closeNoteDialog();
         await loadNotes();

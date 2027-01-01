@@ -20,8 +20,28 @@ function setDevMode(enabled) {
     return true;
 }
 
-function authFetch(url, options = {}) {
+let csrfToken = null;
+
+function getCookieValue(name) {
+    const prefix = name + '=';
+    const part = document.cookie.split(';').map(v => v.trim()).find(v => v.startsWith(prefix));
+    return part ? decodeURIComponent(part.slice(prefix.length)) : '';
+}
+
+async function ensureCsrfToken() {
+    if (csrfToken) return csrfToken;
+    const cookieToken = getCookieValue('aw_csrf');
+    if (cookieToken) return (csrfToken = cookieToken);
+    const response = await fetch(API_AUTH + '/api/check', { credentials: 'include', cache: 'no-store' });
+    if (!response.ok) throw new Error('Không lấy được CSRF token (HTTP ' + response.status + ')');
+    csrfToken = getCookieValue('aw_csrf');
+    if (!csrfToken) throw new Error('Backend không trả CSRF token');
+    return csrfToken;
+}
+
+async function authFetch(url, options = {}) {
     const headers = new Headers(options.headers || {});
+    const method = String(options.method || 'GET').toUpperCase();
     const isForm = options.body instanceof FormData
                 || options.body instanceof Blob
                 || options.body instanceof URLSearchParams;
@@ -29,11 +49,12 @@ function authFetch(url, options = {}) {
         headers.set('Content-Type', 'application/json');
     }
 
-    return fetch(url, { ...options, headers, credentials: 'include' })
-        .then(res => {
-            if (res.status === 401) console.warn('[authFetch] 401 →', url);
-            return res;
-        });
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) && !/\/api\/(login|totp\/(setup|verify|qr))$/.test(url)) {
+        headers.set('X-CSRF-Token', await ensureCsrfToken());
+    }
+    const res = await fetch(url, { ...options, method, headers, credentials: 'include' });
+    if (res.status === 401) console.warn('[authFetch] 401 →', url);
+    return res;
 }
 
 async function checkAuth() {
@@ -68,8 +89,6 @@ async function login(user, pass, otp) {
     try {
         if (isDevMode()) {
             localStorage.setItem('admin_user', user || 'dev');
-            localStorage.setItem('admin_displayname', user || 'dev');
-            localStorage.setItem('admin_role', 'admin');
             currentRole = 'admin';
             currentUsername = user || 'dev';
             return {
@@ -97,7 +116,6 @@ async function login(user, pass, otp) {
 
         if (data.ok) {
             localStorage.setItem('admin_user', data.user || user);
-            localStorage.setItem('admin_displayname', data.displayname || data.user);
             currentRole = data.role || 'admin';
             currentUsername = data.user || user || '';
             return { ok: true, data };
@@ -112,7 +130,7 @@ async function login(user, pass, otp) {
 async function logout() {
     try {
         if (!isDevMode()) {
-            await fetch(API_AUTH + '/api/logout', {
+            await authFetch(API_AUTH + '/api/logout', {
                 method: 'POST',
                 credentials: 'include'
             });
@@ -122,8 +140,6 @@ async function logout() {
     }
 
     localStorage.removeItem('admin_user');
-    localStorage.removeItem('admin_displayname');
-    localStorage.removeItem('admin_role');
     localStorage.removeItem('admin_tab');
     localStorage.removeItem('terms_agreed_version');
 
