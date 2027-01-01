@@ -62,32 +62,26 @@ async function updateAQIFromServer() {
         const progress = document.getElementById('aqi-progress');
         const meta = document.getElementById('aqi-meta');
 
-        if (d.aqi == null) {
-    aqiEl.textContent = '--';
-    aqiEl.style.color = '#8899a6';
-    
-    if (textEl) {
-        textEl.textContent = d.status === 'stale' ? 'Mất kết nối' : 'Đang thu thập';
-        textEl.style.background = d.status === 'stale' ? '#f85149' : '#8899a6';
-        textEl.style.color = '#fff';
-    }
-    
-    if (progress) { 
-        progress.style.strokeDashoffset = 565.48; 
-        progress.style.stroke = d.status === 'stale' ? '#f85149' : '#8899a6'; 
-    }
-    
-    if (meta) {
-        if (d.status === 'stale') {
-            meta.textContent = `⚠ ${d.message || 'Dữ liệu cũ'}`;
-            meta.style.color = '#f85149';
-        } else {
-            meta.textContent = 'Chưa đủ dữ liệu 24h';
-            meta.style.color = '';
+        if (d.aqi == null || d.status === 'collecting') {
+            const stale = d.status === 'stale';
+            const hours = Number.isFinite(Number(d.hours_count)) ? Number(d.hours_count) : 0;
+            aqiEl.textContent = '--';
+            aqiEl.style.color = '#8899a6';
+            if (textEl) {
+                textEl.textContent = stale ? 'Mất kết nối' : `Đang thu thập (${hours}/24h)`;
+                textEl.style.background = stale ? '#f85149' : '#8899a6';
+                textEl.style.color = '#fff';
+            }
+            if (progress) {
+                progress.style.strokeDashoffset = 565.48;
+                progress.style.stroke = stale ? '#f85149' : '#8899a6';
+            }
+            if (meta) {
+                meta.textContent = stale ? `⚠ ${d.message || 'Dữ liệu cũ'}` : 'Chưa đủ dữ liệu hợp lệ để tính AQI';
+                meta.style.color = stale ? '#d29922' : '';
+            }
+            return;
         }
-    }
-    return;
-}
 
         let color = d.aqi <= 50 ? '#4CAF50' : d.aqi <= 100 ? '#FFEB3B' :
                     d.aqi <= 150 ? '#FF9800' : d.aqi <= 200 ? '#F44336' :
@@ -96,7 +90,7 @@ async function updateAQIFromServer() {
         aqiEl.textContent = d.aqi;
         aqiEl.style.color = color;
         if (textEl) {
-            textEl.textContent = d.level;
+            textEl.textContent = d.status === 'nowcast' ? 'AQI giờ (NowCast)' : d.level;
             textEl.style.background = color;
             textEl.style.color = (color === '#FFEB3B') ? '#000' : '#fff';
         }
@@ -111,7 +105,7 @@ async function updateAQIFromServer() {
             if (d.components.pm10_avg != null) parts.push(`PM10 TB24h: ${d.components.pm10_avg.toFixed(1)} µg/m³`);
             if (d.components.co_avg != null) parts.push(`CO TB8h: ${d.components.co_avg.toFixed(2)} ppm`);
             let txt = parts.join(' · ');
-            if (d.status === 'partial') txt += ` (${d.hours_count}/24h ⚠ đang cập nhật)`;
+            if (d.status === 'nowcast') txt = `${d.hours_count}/24h • NowCast` + (txt ? ` · ${txt}` : '');
             meta.textContent = txt;
         }
     } catch(e) { console.error('[AQI]', e); }
@@ -225,7 +219,7 @@ function updateCards(data, idPrefix = '', chartCtx = dashCharts, cardPrefix = nu
     animateNumber('pm1', last.pm1, 0);
     animateNumber('pm25', last.pm25, 0);
     animateNumber('pm10', last.pm10, 0);
-    animateNumber('co', last.co, 0);
+    animateNumber('co', last.co, 2);
     animateNumber('voc_pct', last.voc_pct, 0);
     animateNumber('nox_pct', last.nox_pct, 0);
     animateNumber('maxv', last.maxv, 0);
@@ -462,9 +456,8 @@ function renderCharts(data, idPrefix = '', chartCtx = dashCharts) {
                 label: 'CO (ppm)',
                 data: coPoints,
                 borderColor: (ctx) => makeValueGradient(ctx, 'co', 'y'),
-                backgroundColor: (ctx) => makeValueGradient(ctx, 'co', 'y'),
                 tension: 0.2, pointRadius: 0, borderWidth: 2,
-                fill: true, spanGaps: true
+                fill: false, spanGaps: true
             }]},
             options: (() => {
                 const o = baseOptions('CO (ppm)', '#FF5722');
@@ -750,6 +743,7 @@ function updateFromWS(d) {
     if (d.pm1 != null) document.getElementById('pm1') && (document.getElementById('pm1').textContent = integerValue(d.pm1));
     if (d.pm25 != null) document.getElementById('pm25') && (document.getElementById('pm25').textContent = integerValue(d.pm25));
     if (d.pm10 != null) document.getElementById('pm10') && (document.getElementById('pm10').textContent = integerValue(d.pm10));
+    if (d.co != null) document.getElementById('co') && (document.getElementById('co').textContent = Number(d.co).toFixed(2));
 
     if (d.voc_pct !== undefined) {
         const el = document.getElementById('voc_pct');

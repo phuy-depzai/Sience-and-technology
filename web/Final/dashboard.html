@@ -164,13 +164,9 @@
         <canvas id="chart-pm"></canvas>
     </section>
 
-    <section class="chart-container admin-only" style="display:none;">
-        <h2 class="chart-title">RSSI</h2>
-        <canvas id="chart-rssi"></canvas>
-    </section>
-    <section class="chart-container admin-only" style="display:none;">
-        <h2 class="chart-title">SNR</h2>
-        <canvas id="chart-snr"></canvas>
+    <section class="chart-container">
+        <h2 class="chart-title">Nồng độ CO</h2>
+        <canvas id="chart-co"></canvas>
     </section>
 
     <section class="chart-container">
@@ -178,9 +174,13 @@
         <canvas id="chart-gas"></canvas>
     </section>
 
-    <section class="chart-container">
-        <h2 class="chart-title">Nồng độ CO</h2>
-        <canvas id="chart-co"></canvas>
+    <section class="chart-container admin-only" style="display:none;">
+        <h2 class="chart-title">RSSI</h2>
+        <canvas id="chart-rssi"></canvas>
+    </section>
+    <section class="chart-container admin-only" style="display:none;">
+        <h2 class="chart-title">SNR</h2>
+        <canvas id="chart-snr"></canvas>
     </section>
 
     <section class="chart-container admin-only" style="display:none;">
@@ -246,7 +246,7 @@
 
 <script src="js/status.js?v=20261202-cookie-auth2"></script>
 <!-- Dashboard -->
-<script src="js/dash.js?v=20270101-regression3"></script>
+<script src="js/dash.js?v=20270101-aqi-nowcast1"></script>
 <script src="js/date-picker.js"></script>
 <script>
 function toggleMenu(e) {
